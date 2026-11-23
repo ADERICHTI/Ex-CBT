@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- HyperCBT icon, built from the Quickdesign spec "hypercbt-icon" (512 × 512).
+       Each box is 38 wide after its 90° turn, around the spec's own centre;
+       the box shadow (0 2px 12px #0f172a14) turns with it, so it falls left. -->
+  <defs>
+    <filter id="shadow" x="-60%" y="-30%" width="220%" height="160%">
+      <feDropShadow dx="-2" dy="0" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.078" />
+    </filter>
+    <!-- 135deg (#f9ab00 → #ed5c3b), turned 90°: from the top right to the bottom left. -->
+    <linearGradient id="box4" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f9ab00" />
+      <stop offset="1" stop-color="#ed5c3b" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="#f6f7fb" />
+
+  <g filter="url(#shadow)">
+    <!-- 1 · Box 1 -->
+    <rect x="199" y="211.5" width="38" height="91" rx="16" fill="#f9ab00" />
+    <!-- 2 · Box 3 -->
+    <rect x="274.5" y="203" width="38" height="106" rx="16" fill="#ffc23d" />
+  </g>
+
+  <!-- 3 · Box 4, with Box 2 and Box 5 inside it -->
+  <g>
+    <rect x="236.5" y="221" width="38" height="70" rx="16" fill="url(#box4)" filter="url(#shadow)" />
+    <!-- 4 · Box 2 (ellipse) -->
+    <circle cx="255.5" cy="256" r="19" fill="#ffffff" filter="url(#shadow)" />
+    <!-- 5 · Box 5: line.svg in its 27 × 24 frame, turned 90° about the frame's centre -->
+    <g transform="translate(242 240.5) rotate(90 13.5 12)">
+      <path d="M13.5 3.5L20.96 16.19A2.86 2.86 0 0 1 18.5 20.5L13.5 20.5" fill="none" stroke="#e8e3e3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+  </g>
+</svg>
