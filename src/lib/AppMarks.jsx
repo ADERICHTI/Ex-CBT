@@ -25,31 +25,38 @@ export function QtMark({ size = 20 }) {
   )
 }
 
-// PeraForm's mark (same art as peraform/src/lib/LogoMark.jsx).
+// PeraForm's mark: a copy of peraform/src/lib/LogoMark.jsx (86a0153, the
+// owner's Quickdesign icon). Keep the two in step.
 export function PeraFormMark({ size = 20 }) {
   const id = useId()
+  const shadow = `${id}-shadow`
+  const bar = `${id}-bar`
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+    <svg width={size} height={size} viewBox="166 138 194 194" aria-hidden="true">
       <defs>
-        <linearGradient id={`${id}-f`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#6366f1" />
-          <stop offset="1" stopColor="#4f46e5" />
-        </linearGradient>
-        <linearGradient id={`${id}-s`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#818cf8" stopOpacity="0" />
-          <stop offset="1" stopColor="#818cf8" />
+        <filter id={shadow} x="-50%" y="-50%" width="200%" height="200%">
+          <feDropShadow dx="0" dy="2" stdDeviation="6" floodColor="#0f172a" floodOpacity="0.078" />
+        </filter>
+        <linearGradient id={bar} gradientUnits="userSpaceOnUse" x1="211.5" y1="241.5" x2="306.5" y2="336.5">
+          <stop offset="0" stopColor="#44e4d1" />
+          <stop offset="1" stopColor="#a33bed" />
         </linearGradient>
       </defs>
-      <g transform="skewX(-12) translate(6 0)">
-        <rect x="10" y="7" width="30" height="9" rx="4.5" fill={`url(#${id}-f)`} />
-        <rect x="10" y="19.5" width="30" height="9" rx="4.5" fill="#6366f1" />
-        <rect x="10" y="32" width="30" height="9" rx="4.5" fill="#a5b4fc" />
-        <circle cx="15" cy="11.5" r="2.2" fill="#fff" />
-        <circle cx="15" cy="24" r="2.2" fill="#fff" />
-        <circle cx="15" cy="36.5" r="2.2" fill="#fff" />
+      <rect x="151" y="237" width="106" height="40" rx="20" fill="#897eed" filter={`url(#${shadow})`} transform="rotate(-90 204 257)" />
+      <rect x="169" y="235" width="136" height="40" rx="20" fill="#5746e4" filter={`url(#${shadow})`} transform="rotate(-45 237 255)" />
+      <rect x="184" y="269" width="150" height="40" rx="20" fill={`url(#${bar})`} filter={`url(#${shadow})`} />
+      <rect x="233" y="284" width="79" height="11" rx="5.5" fill="#ffffff" filter={`url(#${shadow})`} />
+      <circle cx="203" cy="289" r="20" fill="#ffffff" filter={`url(#${shadow})`} />
+      <g transform="translate(176 157) rotate(90 80 80)" filter={`url(#${shadow})`}>
+        <path
+          d="M12.51 81.18A67.5 67.5 0 0 1 80 12.5"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="25"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </g>
-      <rect x="1" y="10.5" width="9" height="2" rx="1" fill={`url(#${id}-s)`} />
-      <rect x="3" y="23" width="7" height="2" rx="1" fill={`url(#${id}-s)`} />
     </svg>
   )
 }
