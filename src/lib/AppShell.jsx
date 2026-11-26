@@ -18,9 +18,10 @@ import { suiteUrl } from './site.js'
 //   search   - centred search bar; the page reads useOutletContext().search
 //   center   - any other centred top-bar content
 //   actions  - extra top-bar buttons, before the theme switch
-//   switcher - show the QT apps grid (off for candidates sitting a test)
+//   switcher - show the QT apps grid: home only by default (the page with
+//              search; owner, 2026-11-26), never inside a test or the editor
 //   children - content to show instead of the route's <Outlet />
-export default function AppShell({ nav = null, search = false, center = null, actions = null, switcher = true, children }) {
+export default function AppShell({ nav = null, search = false, center = null, actions = null, switcher = search, children }) {
   const { theme, toggleTheme } = useTheme()
   const keep = useKeep() // null outside test makers' screens
   const [searchText, setSearchText] = useState('')
