@@ -31,6 +31,10 @@ createRoot(document.getElementById('root')).render(
       <AuthProvider>
         <Routes>
           <Route path="/signin" element={<SignInPage />} />
+          {/* Credits: handed to the shared /account page, which has its own sign-in. */}
+          <Route path="/credits" element={<ToAccount />} />
+          <Route path="/credits/return" element={<ToAccount />} />
+          <Route path="/credits/invoice/:reference" element={<ToAccount />} />
 
           {/* The link a teacher shares. The start page signs people in
               itself (Google button / One Tap / email); the rest need it. */}
@@ -57,11 +61,6 @@ createRoot(document.getElementById('root')).render(
               <Route element={<RequireVerified />}>
               <Route element={<AppShell search />}>
                 <Route index element={<DashboardPage />} />
-              </Route>
-              <Route element={<AppShell />}>
-                <Route path="/credits" element={<ToAccount />} />
-                <Route path="/credits/return" element={<ToAccount />} />
-                <Route path="/credits/invoice/:reference" element={<ToAccount />} />
               </Route>
               <Route path="/tests/:testId/preview" element={<TestInterface preview />} />
               <Route path="/tests/:testId/print" element={<PrintTest />} />
