@@ -34,7 +34,7 @@ export const DEFAULT_BILLING = {
   invoice: {
     name: 'Quality Tools',
     email: 'qualitytoolsx@gmail.com',
-    website: 'quality-toolsx.web.app',
+    website: 'qualitytools.fly.dev',
     address: '',
     note: 'Payment processed by Paystack. Credits work in every Quality Tools app and expire 12 months after your most recent top-up.',
   },

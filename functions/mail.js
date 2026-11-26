@@ -9,7 +9,25 @@ export const SMTP_PASS = defineSecret('SMTP_PASS');
 const SMTP_HOST = defineString('SMTP_HOST', { default: 'smtp.gmail.com' });
 const SMTP_USER = defineString('SMTP_USER', { default: '' });
 
-export const APP_URL = 'https://hypercbt-qt.web.app';
+// HyperCBT's address (functions/.env APP_URL; default the suite site,
+// quality-tools/SUITE_PLAN.md). Links in emails are built by appBase().
+export const APP_URL = defineString('APP_URL', { default: 'https://qualitytools.fly.dev/hypercbt' });
+
+const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+/**
+ * The address to put in an email link: HyperCBT's address, or in the
+ * emulator the caller's own localhost (with the app's path). Never a host
+ * taken from the request otherwise, so a link can't point to someone else's site.
+ */
+export function appBase(request) {
+  const main = APP_URL.value().replace(/\/+$/, '');
+  const origin = request?.rawRequest?.headers?.origin;
+  if (process.env.FUNCTIONS_EMULATOR === 'true' && origin && LOCAL.test(origin)) {
+    return origin + new URL(main).pathname.replace(/\/+$/, '');
+  }
+  return main;
+}
 
 let transport;
 
@@ -25,7 +43,7 @@ export async function sendMail({ to, subject, text, html }) {
   transport ??= nodemailer.createTransport({ host: SMTP_HOST.value(), port: 465, secure: true, auth: { user, pass } });
   await transport.sendMail({
     from: `HyperCBT (No-Reply) <${user}>`,
-    replyTo: 'HyperCBT (No-Reply) <noreply@hypercbt-qt.web.app>',
+    replyTo: 'HyperCBT (No-Reply) <noreply@qualitytools.fly.dev>',
     to,
     subject,
     text,

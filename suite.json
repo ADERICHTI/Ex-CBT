@@ -1,0 +1,16 @@
+{
+  "$comment": "HyperCBT's routing on the suite site (qualitytools.fly.dev/hypercbt). Format: quality-tools/scripts/suite/nginx.mjs. Storage keys keep their old 'hypercbt-' names.",
+  "spa": true,
+  "headers": [
+    {
+      "source": "/hypercbt",
+      "headers": [{ "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=()" }]
+    },
+    {
+      "source": "/hypercbt/**",
+      "headers": [{ "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=()" }]
+    }
+  ],
+  "proxies": [],
+  "redirects": []
+}

@@ -22,6 +22,7 @@ import DownloadHypercbtDialog from './DownloadHypercbtDialog.jsx'
 import QrCodeDialog from './QrCodeDialog.jsx'
 import ShortcutsDialog from './ShortcutsDialog.jsx'
 import { useTestEditor } from './testContext.js'
+import { appUrl } from '../../lib/site.js'
 
 // Text boxes keep their own undo for typing (as in PeraForm): the test's
 // Undo/Redo only takes Ctrl+Z when focus is somewhere else.
@@ -62,17 +63,17 @@ export default function TestActions() {
     navigate(location.pathname, { replace: true, state: null })
   }, [notice, showToast, navigate, location.pathname])
 
-  const link = `${window.location.origin}/test/${test.id}`
+  const link = appUrl(`/test/${test.id}`)
 
   // Saves first, so the preview shows exactly what's in the editor.
   async function openPreview() {
     await flush()
-    window.open(`/tests/${test.id}/preview`, '_blank', 'noopener')
+    window.open(appUrl(`/tests/${test.id}/preview`), '_blank', 'noopener')
   }
 
   async function openPrint() {
     await flush()
-    window.open(`/tests/${test.id}/print`, '_blank', 'noopener')
+    window.open(appUrl(`/tests/${test.id}/print`), '_blank', 'noopener')
   }
 
   useEffect(() => {

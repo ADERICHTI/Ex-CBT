@@ -8,6 +8,7 @@ import AppSwitcher from './AppSwitcher.jsx'
 import LogoMark from './LogoMark.jsx'
 import { useTheme } from './useTheme.js'
 import './AppShell.css'
+import { suiteUrl } from './site.js'
 
 // The Quality Tools frame (as in PeraForm): top bar - logo, optional centre
 // (search or a title), then actions, theme switch, the QT apps grid and the
@@ -118,7 +119,7 @@ export default function AppShell({ nav = null, search = false, center = null, ac
       )}
 
       <footer className="footerbar">
-        HyperCBT · by <a href="https://quality-toolsx.web.app/">Quality Tools</a>
+        HyperCBT · by <a href={suiteUrl('/')}>Quality Tools</a>
       </footer>
 
       {nav && <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)} />}

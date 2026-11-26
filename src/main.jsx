@@ -23,10 +23,12 @@ import CandidatesTab from './features/test/CandidatesTab.jsx'
 import ResultsTab from './features/test/ResultsTab.jsx'
 import SettingsTab from './features/test/SettingsTab.jsx'
 import PrintTest from './features/test/PrintTest.jsx'
+import { BASE } from './lib/site.js'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
+    {/* basename: HyperCBT lives at /hypercbt on the suite site (vite.config.js). */}
+    <BrowserRouter basename={BASE}>
       <AuthProvider>
         <Routes>
           <Route path="/signin" element={<SignInPage />} />

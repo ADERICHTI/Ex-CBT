@@ -3,6 +3,7 @@ import { ChevronDown, FileText, FileUp, Shuffle, X } from 'lucide-react'
 import { filesFrom } from '../../lib/readDocument.js'
 import { useAuth } from '../auth/useAuth.js'
 import { CREDITS_URL } from '../credits/BalanceChip.jsx'
+import { BASE } from '../../lib/site.js'
 import DawnOrb from './DawnOrb.jsx'
 import IdeaArt from './IdeaArt.jsx'
 import { dawnGreeting } from './dawn.js'
@@ -234,7 +235,7 @@ export default function AiStudio({
                   Cancel
                 </button>
               ) : short ? (
-                <a href={CREDITS_URL} target="_blank" rel="noopener" className="dawn-go">
+                <a href={BASE + CREDITS_URL} target="_blank" rel="noopener" className="dawn-go">
                   Top up
                 </a>
               ) : (

@@ -34,7 +34,7 @@ function requireVerifiedMaker(request) {
   }
 }
 
-import { APP_URL, SMTP_PASS, emailHtml, sendMail } from './mail.js';
+import { SMTP_PASS, appBase, emailHtml, sendMail } from './mail.js';
 
 // Function names are shared by every app in the quality-toolsx project
 // (PeraForm's functions live there too): give new ones a name PeraForm
@@ -326,7 +326,8 @@ export const manageEditors = onCall(
       }
 
       const inviter = request.auth.token.name || request.auth.token.email;
-      const href = user ? `${APP_URL}/tests/${testId}/questions` : `${APP_URL}/signin`;
+      const app = appBase(request);
+      const href = user ? `${app}/tests/${testId}/questions` : `${app}/signin`;
       const body = user
         ? `${inviter} added you as an editor of “${title}” on HyperCBT.`
         : `${inviter} invited you to edit “${title}” on HyperCBT. Sign in or create an account with this email address (${email}) to get access.`;
@@ -408,7 +409,7 @@ export const emailTestLink = onCall(
     const title = test.displayName || 'Untitled test';
     const sender = request.auth.token.name || request.auth.token.email;
     const note = typeof message === 'string' ? message.trim().slice(0, 2000) : '';
-    const href = `${APP_URL}/test/${testId}`;
+    const href = `${appBase(request)}/test/${testId}`;
     const count = (test.questions ?? []).length;
     const body = `${note ? `${note}\n\n` : ''}${sender} invited you to take this test on HyperCBT. It has ${count} question${count === 1 ? '' : 's'} and a ${test.minutes ?? 15}-minute time limit.`;
     const footer = `You got this email because ${sender} sent you a HyperCBT test link.`;
@@ -472,7 +473,7 @@ export const releaseTestScores = onCall(
     if (!release) return { released: 0, hidden: done.length };
 
     const title = test.displayName || 'Untitled test';
-    const href = `${APP_URL}/test/${testId}/submitted`;
+    const href = `${appBase(request)}/test/${testId}/submitted`;
     let emailed = 0;
     for (const s of done) {
       const d = s.data();

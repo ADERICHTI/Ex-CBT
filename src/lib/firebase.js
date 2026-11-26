@@ -3,6 +3,7 @@ import { ReCaptchaEnterpriseProvider, initializeAppCheck } from 'firebase/app-ch
 import { connectAuthEmulator, getAuth, GoogleAuthProvider } from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions'
+import { onSuiteHost } from './site.js'
 
 // Values come from Vite's VITE_-prefixed env vars - see .env.example.
 // HyperCBT lives in the "Quality Tools" Firebase project (quality-toolsx),
@@ -10,7 +11,10 @@ import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/
 // one sign-in.
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  // On the suite's own host, sign-in runs through its /__/auth pass-through:
+  // some networks block *.firebaseapp.com (quality-tools/SUITE_PLAN.md §8).
+  // Elsewhere (localhost, the old site) Firebase's own address.
+  authDomain: onSuiteHost() ? window.location.host : import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
   appId: import.meta.env.VITE_FIREBASE_APP_ID,

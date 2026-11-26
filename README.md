@@ -7,7 +7,7 @@ project (`quality-toolsx`) alongside PeraForm. HyperCBT's own pieces there:
 | Piece | Name |
 |---|---|
 | Firestore database | `hypercbt` (europe-west1) |
-| Hosting site | `hypercbt-qt` → https://hypercbt-qt.web.app |
+| Address | https://qualitytools.fly.dev/hypercbt (suite site, part `hypercbt`); the old Firebase site `hypercbt-qt` only redirects there (`firebase.redirect.json`) |
 | Functions codebase | `hypercbt` (europe-west1) |
 | Sign-in | shared with every Quality Tools app |
 
@@ -47,26 +47,25 @@ If another project's emulators already use the default ports, run a copy of
 3. Create the hosting site:
    `firebase hosting:sites:create hypercbt-qt --project quality-toolsx`
 4. Authentication (Firebase console → Authentication):
-   - Settings → Authorized domains → add `hypercbt-qt.web.app`.
+   - Settings → Authorized domains → add `qualitytools.fly.dev`.
    - Sign-in method → Email/Password → turn on **Email link** (used by
      "Email me a sign-in link").
 5. App Check (enforced project-wide):
-   - `gcloud recaptcha keys create --display-name="HyperCBT" --web --integration-type=score --domains=hypercbt-qt.web.app --project quality-toolsx`
+   - `gcloud recaptcha keys create --display-name="HyperCBT" --web --integration-type=score --domains=qualitytools.fly.dev --project quality-toolsx`
    - Firebase console → App Check → Apps → HyperCBT → reCAPTCHA Enterprise →
      paste the key ID; put the same ID in `.env` as `VITE_RECAPTCHA_SITE_KEY`.
    - Copy `functions/.env.example` to `functions/.env` (`ENFORCE_APP_CHECK=true`).
 6. Google One Tap: in Google Cloud console → APIs & Services → Credentials,
    open the project's OAuth web client (the one PeraForm uses), add
-   `https://hypercbt-qt.web.app` to **Authorized JavaScript origins**, and put
+   `https://qualitytools.fly.dev` to **Authorized JavaScript origins**, and put
    its client ID in `.env` as `VITE_GOOGLE_OAUTH_CLIENT_ID`.
 
 ## Deploy
 
 ```
-npm run build
-FUNCTIONS_DISCOVERY_TIMEOUT=60 firebase deploy --only functions:hypercbt,firestore,hosting --project quality-toolsx
+FUNCTIONS_DISCOVERY_TIMEOUT=60 firebase deploy --only functions:hypercbt,firestore --project quality-toolsx
 ```
 
-Deploy all three together: the site, the security rules and the functions
-depend on each other. `functions:hypercbt` touches only HyperCBT's
+Then the pages, from quality-tools: `npm run deploy -- hypercbt`. Deploy
+the rules, functions and pages together: they depend on each other. `functions:hypercbt` touches only HyperCBT's
 functions, never PeraForm's.

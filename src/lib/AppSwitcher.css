@@ -90,3 +90,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* "Loading…" while apps.json is on its way. */
+.apps-note {
+  margin: 4px 0 6px;
+  padding: 0 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+}

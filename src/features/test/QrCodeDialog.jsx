@@ -3,10 +3,11 @@ import { AlertCircle, Check, Copy, Download, QrCode as QrCodeIcon } from 'lucide
 import QrCode from '../../lib/QrCode.jsx'
 import { downloadQrPng } from '../../lib/qr.js'
 import QtWindow, { QtActions } from '../../lib/QtWindow.jsx'
+import { appUrl } from '../../lib/site.js'
 
 export default function QrCodeDialog({ open, onClose, testId, testTitle, status = 'draft', onToast }) {
   const [copied, setCopied] = useState(false)
-  const url = `https://hypercbt-qt.web.app/test/${testId}`
+  const url = appUrl(`/test/${testId}`)
 
   async function handleCopy() {
     try {

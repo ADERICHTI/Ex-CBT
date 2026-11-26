@@ -1,0 +1,19 @@
+{
+  "$comment": "Redirect-only setup for the OLD site hypercbt-qt.web.app, after HyperCBT moved to qualitytools.fly.dev/hypercbt (quality-tools/SUITE_PLAN.md). Deploy with: firebase deploy --only hosting --config firebase.redirect.json --project quality-toolsx. 302 for the first 2 weeks, then change both types to 301 and deploy again; keep it forever. The normal firebase.json is unchanged (database, functions, emulators).",
+  "hosting": {
+    "site": "hypercbt-qt",
+    "public": "redirect-public",
+    "redirects": [
+      {
+        "source": "/",
+        "destination": "https://qualitytools.fly.dev/hypercbt/",
+        "type": 302
+      },
+      {
+        "source": "/:path*",
+        "destination": "https://qualitytools.fly.dev/hypercbt/:path*",
+        "type": 302
+      }
+    ]
+  }
+}

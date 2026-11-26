@@ -11,6 +11,7 @@ import {
   updateProfile,
 } from 'firebase/auth'
 import { callSendVerification, getFirebaseAuth, googleProvider } from '../../lib/firebase.js'
+import { appUrl } from '../../lib/site.js'
 
 export function signInWithGoogle() {
   return signInWithPopup(getFirebaseAuth(), googleProvider)
@@ -71,7 +72,7 @@ export function signOut() {
 const EMAIL_FOR_LINK = 'hypercbt-email-for-link'
 
 export async function sendSignInLink(email, next) {
-  const url = new URL('/signin', window.location.origin)
+  const url = new URL(appUrl('/signin'))
   if (next) url.searchParams.set('next', next)
   await sendSignInLinkToEmail(getFirebaseAuth(), email, { url: url.toString(), handleCodeInApp: true })
   try {

@@ -4,6 +4,7 @@ import { useToast } from '../../lib/useToast.jsx'
 import { STATUS_LABELS, updateTestFields } from '../../services/firestore.js'
 import { useAuth } from '../auth/useAuth.js'
 import { useTestEditor } from './testContext.js'
+import { appUrl } from '../../lib/site.js'
 
 const STATUS_HELP = {
   draft: 'Only you can see it. Press Publish (top right) when it’s ready.',
@@ -19,7 +20,7 @@ export default function SettingsTab() {
   const [toast, showToast] = useToast()
   const [toggling, setToggling] = useState(false)
   const status = test.status ?? 'draft'
-  const link = `${window.location.origin}/test/${test.id}`
+  const link = appUrl(`/test/${test.id}`)
   const minutesOk = Number(draft.minutes) > 0
 
   async function toggleStrict() {

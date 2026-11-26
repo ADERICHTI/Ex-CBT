@@ -19,6 +19,7 @@ import TemplateGallery from './TemplateGallery.jsx'
 import { saveRecentTemplateKey, START_ROW_KEYS, TEMPLATE_BY_KEY } from './templates.js'
 import { useMyTests } from './useMyTests.js'
 import './DashboardPage.css'
+import { appUrl } from '../../lib/site.js'
 
 const VIEW_KEY = 'hypercbt-dashboard-view'
 const START_TEMPLATES = START_ROW_KEYS.map((k) => TEMPLATE_BY_KEY[k])
@@ -122,7 +123,7 @@ export default function DashboardPage() {
 
   async function copyLink(testId) {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/test/${testId}`)
+      await navigator.clipboard.writeText(appUrl(`/test/${testId}`))
       showToast('Link copied')
     } catch {
       showToast('Couldn’t copy the link')

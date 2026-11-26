@@ -42,7 +42,7 @@ export default function CreditsPage() {
     setBuying(pack.id)
     setError('')
     try {
-      const { data } = await callCreateTopup({ packId: pack.id })
+      const { data } = await callCreateTopup({ packId: pack.id, app: 'hypercbt' })
       window.location.assign(data.url)
     } catch (err) {
       setError(err.message || 'Couldn’t start the payment. Please try again.')

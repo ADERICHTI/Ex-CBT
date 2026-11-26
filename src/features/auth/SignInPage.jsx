@@ -17,6 +17,7 @@ import Spinner from '../../lib/Spinner.jsx'
 import GoogleMark from '../../lib/GoogleMark.jsx'
 import LogoMark from '../../lib/LogoMark.jsx'
 import './SignInPage.css'
+import { suiteUrl } from '../../lib/site.js'
 
 const TITLES = {
   signin: 'Sign in to HyperCBT',
@@ -232,8 +233,8 @@ export default function SignInPage() {
 
       <footer className="signin-legal">
         {/* Shared by every Quality Tools app (quality-tools/ site). */}
-        <a href="https://quality-toolsx.web.app/privacy">Privacy</a>
-        <a href="https://quality-toolsx.web.app/terms">Terms</a>
+        <a href={suiteUrl('/privacy')}>Privacy</a>
+        <a href={suiteUrl('/terms')}>Terms</a>
       </footer>
     </div>
   )
