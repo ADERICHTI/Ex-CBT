@@ -43,7 +43,7 @@ export default function AppShell({ nav = null, search = false, center = null, ac
       data-sidebar={!nav ? 'none' : sidebarOpen ? 'open' : 'closed'}
       data-drawer={drawerOpen ? 'open' : 'closed'}
     >
-      <header className={`topbar${hasCenter ? ' topbar-has-center' : ''}`}>
+      <header className={`topbar${hasCenter ? ' topbar-has-center' : ''}${search ? ' topbar-home' : ''}`}>
         <div className="topbar-start">
           {nav && (
             <button type="button" className="icon-btn drawer-btn" onClick={() => setDrawerOpen(true)} aria-label="Open menu">
@@ -127,13 +127,24 @@ export default function AppShell({ nav = null, search = false, center = null, ac
   )
 }
 
+// Phones (the QT header's ≤ 640px size) show a short "Search", as in
+// Quickdesign, so the hint isn't cut off.
+const PHONE = '(max-width: 640px)'
+
 function SearchBar({ value, onChange }) {
+  const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches)
+  useEffect(() => {
+    const query = window.matchMedia(PHONE)
+    const update = () => setPhone(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
   return (
     <label className="searchbar">
       <Search size={17} />
       <input
         type="search"
-        placeholder="Search tests"
+        placeholder={phone ? 'Search' : 'Search tests'}
         aria-label="Search tests"
         value={value}
         onChange={(e) => onChange(e.target.value)}

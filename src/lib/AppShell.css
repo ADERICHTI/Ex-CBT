@@ -407,3 +407,61 @@
     padding: 0 10px;
   }
 }
+
+/* Home (dashboard) header: the one Quality Tools header (quick-layout
+   DESIGN.md §8, like Google's apps). Desktop 78px tall, 48px sides, 40px
+   logo pill, 44px search up to 640px, 36px round buttons. Phones (≤ 640px)
+   64px tall, 16px sides, the logo as just its icon, 40px search; one row. */
+.topbar-home {
+  box-sizing: border-box;
+  height: 78px;
+  align-items: center;
+  padding: 0 48px;
+}
+
+.topbar-home .logo {
+  height: 40px;
+  border-radius: 999px;
+}
+
+.topbar-home .searchbar {
+  height: 44px;
+}
+
+.topbar-home .topbar-actions .icon-btn {
+  width: 36px;
+  height: 36px;
+}
+
+/* Narrower windows: still one row (the search takes the space between). */
+@media (max-width: 767px) {
+  .topbar-home {
+    display: flex;
+    gap: 8px;
+  }
+
+  .topbar-home .topbar-center {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar-home {
+    height: 64px;
+    padding: 0 16px;
+  }
+
+  .topbar-home .logo {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+    font-size: 0;
+  }
+
+  .topbar-home .searchbar {
+    height: 40px;
+    padding: 0 12px;
+  }
+}
