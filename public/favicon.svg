@@ -1,10 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-  <!-- HyperCBT mark (same art as src/lib/LogoMark.jsx). -->
-  <g transform="skewX(-10) translate(5 0)">
-    <circle cx="12" cy="10.5" r="4.5" fill="#3fa9ff"/>
-    <rect x="7.5" y="18.5" width="22" height="9" rx="4.5" fill="#3ddc97"/>
-    <rect x="12" y="31.5" width="31" height="10" rx="5" fill="#ffb347"/>
-    <circle cx="13" cy="36.5" r="7.5" fill="#ea7a10"/>
-    <path d="M9.6 36.6l2.4 2.4 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="193 193 126 126">
+  <!-- HyperCBT icon (owner's art, design/hypercbt-icon.svg), cropped to the
+       mark. Same art as src/lib/LogoMark.jsx. -->
+  <defs>
+    <filter id="s" x="-60%" y="-30%" width="220%" height="160%">
+      <feDropShadow dx="-2" dy="0" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.078"/>
+    </filter>
+    <linearGradient id="g" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f9ab00"/>
+      <stop offset="1" stop-color="#ed5c3b"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#s)">
+    <rect x="199" y="211.5" width="38" height="91" rx="16" fill="#f9ab00"/>
+    <rect x="274.5" y="203" width="38" height="106" rx="16" fill="#ffc23d"/>
+  </g>
+  <rect x="236.5" y="221" width="38" height="70" rx="16" fill="url(#g)" filter="url(#s)"/>
+  <circle cx="255.5" cy="256" r="19" fill="#fff" filter="url(#s)"/>
+  <g transform="translate(242 240.5) rotate(90 13.5 12)">
+    <path d="M13.5 3.5L20.96 16.19A2.86 2.86 0 0 1 18.5 20.5L13.5 20.5" fill="none" stroke="#e8e3e3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 </svg>
