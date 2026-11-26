@@ -14,9 +14,8 @@ import Submission from './features/take/Submission.jsx'
 import AppShell from './lib/AppShell.jsx'
 import WalletProvider from './features/credits/WalletProvider.jsx'
 import DashboardPage from './features/dashboard/DashboardPage.jsx'
-import CreditsPage from './features/credits/CreditsPage.jsx'
-import CreditsReturn from './features/credits/CreditsReturn.jsx'
-import InvoicePage from './features/credits/InvoicePage.jsx'
+// Credits: the suite's shared page at /account (ToAccount hands over).
+import ToAccount from './features/credits/ToAccount.jsx'
 import TestLayout from './features/test/TestLayout.jsx'
 import QuestionsTab from './features/test/QuestionsTab.jsx'
 import CandidatesTab from './features/test/CandidatesTab.jsx'
@@ -60,9 +59,9 @@ createRoot(document.getElementById('root')).render(
                 <Route index element={<DashboardPage />} />
               </Route>
               <Route element={<AppShell />}>
-                <Route path="/credits" element={<CreditsPage />} />
-                <Route path="/credits/return" element={<CreditsReturn />} />
-                <Route path="/credits/invoice/:reference" element={<InvoicePage />} />
+                <Route path="/credits" element={<ToAccount />} />
+                <Route path="/credits/return" element={<ToAccount />} />
+                <Route path="/credits/invoice/:reference" element={<ToAccount />} />
               </Route>
               <Route path="/tests/:testId/preview" element={<TestInterface preview />} />
               <Route path="/tests/:testId/print" element={<PrintTest />} />
