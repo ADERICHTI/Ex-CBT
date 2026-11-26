@@ -20,20 +20,6 @@
   padding: 12px var(--gutter);
 }
 
-/* Partial-width hairline - the wireframe's signature divider. */
-.topbar::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 30%;
-  width: 40%;
-  border-bottom: 1px solid var(--line);
-}
-
-.topbar-has-center::after {
-  display: none;
-}
-
 /* Three columns: equal side columns keep the centre centred, and the
    centre gives way instead of overlapping the actions. */
 .topbar-has-center {
@@ -52,14 +38,6 @@
   position: relative;
 }
 
-.topbar-center::after {
-  content: '';
-  position: absolute;
-  right: 25%;
-  bottom: -12px;
-  left: 25%;
-  border-bottom: 1px solid var(--line);
-}
 
 .searchbar {
   display: flex;
@@ -190,16 +168,6 @@
   pointer-events: none;
 }
 
-/* Half-height vertical hairline on the sidebar's right edge. */
-.sidebar::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: 25%;
-  height: 50%;
-  border-right: 1px solid var(--line);
-}
-
 .drawer-head {
   display: none;
 }
@@ -302,10 +270,6 @@
     transition: transform 0.35s var(--ease);
   }
 
-  .sidebar::after {
-    display: none;
-  }
-
   .drawer-head {
     display: flex;
     align-items: center;
@@ -374,11 +338,6 @@
   .logo .logo-mark {
     width: 22px;
     height: 22px;
-  }
-
-  .topbar::after {
-    left: 20%;
-    width: 60%;
   }
 
   .content-card {
