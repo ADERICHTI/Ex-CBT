@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Bookmark, ChevronDown, CircleCheck, Copy, FileInput, Lock, MessageSquareText, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bookmark, ChevronDown, CircleCheck, CopyPlus, FileInput, Lock, MessageSquareText, Plus, Trash2, X } from 'lucide-react'
 import ConfirmModal from '../../lib/ConfirmModal.jsx'
 import MenuButton from '../../lib/MenuButton.jsx'
 import { useToast } from '../../lib/useToast.jsx'
@@ -321,7 +321,7 @@ export default function QuestionsTab() {
                   <Bookmark size={16} />
                 </button>
                 <button type="button" className="icon-btn" onClick={() => duplicate(index)} aria-label="Duplicate" title="Duplicate">
-                    <Copy size={16} />
+                    <CopyPlus size={16} />
                   </button>
                   <button
                     type="button"
