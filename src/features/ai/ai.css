@@ -1265,3 +1265,18 @@ a.dawn-go {
 .review-kind svg {
   vertical-align: -2px;
 }
+
+/* Dawn's copilot panel (shared, quality-tools/shared/dawn): the orb's
+   rays light in turn while Dawn replies or builds (as in PeraForm). */
+.dawn-panel.is-thinking .dawn-orb-ray {
+  animation: dawn-ray 1.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.11s);
+}
+.dawn-panel.is-thinking .dawn-orb-core {
+  animation-duration: 1.4s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dawn-panel .dawn-orb * {
+    animation: none !important;
+  }
+}

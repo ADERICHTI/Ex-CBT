@@ -63,12 +63,30 @@ export const AI_FEATURES = {
     label: 'Edit a test with AI',
     tiers: ['quick', 'standard', 'best'],
     defaultTier: 'standard',
-    maxChars: { edit: 2000 }, // the instruction
+    maxChars: { edit: 3000 }, // the instruction (a Dawn plan, when building one)
     maxTestChars: 40000, // the test, as compact JSON
     maxTokens: { edit: 8000 },
     minTokens: { edit: 3000 },
     overheadTokens: 1200,
     typical: { inputTokens: 2500, outputTokens: 2200 },
+  },
+  // Dawn the copilot (owner, 2026-11-26), HyperCBT's harness: every message
+  // gets a reply in words first: an answer, 1-3 questions with tap chips, a
+  // plan of the test to edit, or one change to "Do it". It changes nothing
+  // itself; Build / Do it run edit-test. Each reply costs a tiny amount:
+  // always the quick model.
+  'hypercbt-chat': {
+    app: 'hypercbt',
+    label: 'Talk with Dawn',
+    tiers: ['quick'],
+    defaultTier: 'quick',
+    maxChars: { chat: 2000 }, // the teacher's latest message
+    maxTestChars: 12000, // the test, as compact JSON (an outline when bigger)
+    maxHistoryChars: 6000, // the conversation before it, newest kept
+    maxTokens: { chat: 1500 },
+    minTokens: { chat: 600 },
+    overheadTokens: 1100, // system prompt and schema
+    typical: { inputTokens: 2500, outputTokens: 450 },
   },
 }
 

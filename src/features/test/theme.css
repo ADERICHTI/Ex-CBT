@@ -490,7 +490,51 @@
   font-weight: 650;
 }
 
-/* Edit with Dawn in the top bar (as PeraForm's .builder-ai). */
-.test-ai {
-  color: var(--accent);
+/* Ask Dawn: the copilot's pill, first in the top bar's actions (as
+   PeraForm's .dawn-pill). */
+.dawn-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-right: 4px;
+  padding: 0 14px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s var(--ease);
+}
+
+.dawn-pill:hover,
+.dawn-pill[aria-pressed='true'] {
+  background: var(--fill-strong);
+}
+
+.dawn-pill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Narrower desktops: just the orb, so the test's title keeps its room. */
+@media (max-width: 1199px) {
+  .dawn-pill {
+    width: 36px;
+    justify-content: center;
+    padding: 0;
+  }
+  .dawn-pill span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

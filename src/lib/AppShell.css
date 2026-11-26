@@ -152,6 +152,20 @@
   gap: 0;
 }
 
+/* A panel beside the content card (Dawn's copilot, as in PeraForm). Its
+   own 16px gap, so the sidebar's open/closed gap doesn't move it. */
+.shell[data-aside='open'] {
+  --aside-w: calc(clamp(320px, 28vw, 400px) + 16px);
+}
+.shell[data-aside='open'] .shell-main {
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--aside-w);
+}
+.shell-aside {
+  min-width: 0;
+  min-height: 0;
+  padding-left: 16px;
+}
+
 .sidebar {
   position: relative;
   min-width: 0;
@@ -463,5 +477,22 @@
   .topbar-home .searchbar {
     height: 40px;
     padding: 0 12px;
+  }
+}
+
+/* Tablets: the sidebar is a drawer, so two columns. */
+@media (max-width: 767px) {
+  .shell[data-aside='open'] .shell-main {
+    grid-template-columns: minmax(0, 1fr) var(--aside-w);
+  }
+}
+
+/* Phones: Dawn's panel is a bottom sheet over the page (it places itself). */
+@media (max-width: 640px) {
+  .shell[data-aside='open'] .shell-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shell-aside {
+    display: contents;
   }
 }

@@ -1,7 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, Outlet, useParams } from 'react-router-dom'
 import { BarChart3, ListChecks, Settings, Users } from 'lucide-react'
 import AppShell from '../../lib/AppShell.jsx'
+import DawnCopilot from '../ai/DawnCopilot.jsx'
+import { DawnContext } from '../ai/dawnContext.js'
 import Spinner from '../../lib/Spinner.jsx'
 import { useTestTheme } from '../../lib/useTestTheme.js'
 import TestActions from './TestActions.jsx'
@@ -26,6 +28,12 @@ function TestFrame({ testId }) {
   const { test, draft, loadError } = useTestEditor()
   const ready = Boolean(test && draft)
   useTestTheme(draft, { font: false })
+  // Dawn's panel: open or not, while you move between the test's tabs.
+  const [dawnOpen, setDawnOpen] = useState(false)
+  const dawn = useMemo(() => ({ open: dawnOpen, setOpen: setDawnOpen, toggle: () => setDawnOpen((o) => !o) }), [dawnOpen])
+  // While candidates sit it the questions are locked: no Dawn (the pill
+  // hides too), and the panel comes back when the test is closed.
+  const locked = test?.status === 'open'
 
   // The browser tab shows which test this is, and follows renames.
   useEffect(() => {
@@ -63,18 +71,21 @@ function TestFrame({ testId }) {
   ]
 
   return (
-    <AppShell
-      nav={tabs.map((t) => ({ ...t, to: `/tests/${testId}/${t.to}` }))}
-      center={ready ? <TestTitleField /> : null}
-      actions={ready ? <TestActions /> : null}
-    >
-      {ready ? (
-        <div className="test-page">
-          <Outlet />
-        </div>
-      ) : (
-        <Spinner label="Opening the test" />
-      )}
-    </AppShell>
+    <DawnContext.Provider value={dawn}>
+      <AppShell
+        nav={tabs.map((t) => ({ ...t, to: `/tests/${testId}/${t.to}` }))}
+        center={ready ? <TestTitleField /> : null}
+        actions={ready ? <TestActions /> : null}
+        aside={ready && dawnOpen && !locked ? <DawnCopilot /> : null}
+      >
+        {ready ? (
+          <div className="test-page">
+            <Outlet />
+          </div>
+        ) : (
+          <Spinner label="Opening the test" />
+        )}
+      </AppShell>
+    </DawnContext.Provider>
   )
 }

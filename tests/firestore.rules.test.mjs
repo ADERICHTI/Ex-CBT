@@ -131,6 +131,20 @@ await check('a candidate can’t load everyone’s results', assertFails(getDocs
 await check('nobody reads pending invites from the app', assertFails(getDoc(doc(owner, 'tests/s1/sharing/data'))))
 await check('nobody reads invites/', assertFails(getDoc(doc(owner, 'invites/new@example.com'))))
 
+// ── Dawn the copilot: one conversation per test and person ──
+// (as() uses the email as the uid.)
+const chat = { messages: [{ id: 'm1', role: 'owner', text: 'Hi' }], dismissed: [] }
+await check('editor saves their own Dawn conversation', assertSucceeds(setDoc(doc(editorCtx, 'tests/s1/dawnChats/editor-uid'), chat)))
+await check('editor reads their own Dawn conversation', assertSucceeds(getDoc(doc(editorCtx, 'tests/s1/dawnChats/editor-uid'))))
+await check('owner saves their own Dawn conversation', assertSucceeds(setDoc(doc(owner, `tests/s1/dawnChats/${OWNER}`), chat)))
+await check('owner can’t read an editor’s Dawn conversation', assertFails(getDoc(doc(owner, 'tests/s1/dawnChats/editor-uid'))))
+await check('owner can’t write an editor’s Dawn conversation', assertFails(setDoc(doc(owner, 'tests/s1/dawnChats/editor-uid'), chat)))
+await check('outsider can’t keep a Dawn conversation on the test', assertFails(setDoc(doc(outsider, 'tests/s1/dawnChats/outsider@example.com'), chat)))
+await check('candidate can’t read a Dawn conversation', assertFails(getDoc(doc(student, `tests/s1/dawnChats/${STUDENT}`))))
+await check('a Dawn conversation holds only its own fields', assertFails(setDoc(doc(editorCtx, 'tests/s1/dawnChats/editor-uid'), { ...chat, extra: 1 })))
+await check('a Dawn conversation keeps at most 80 messages', assertFails(setDoc(doc(editorCtx, 'tests/s1/dawnChats/editor-uid'), { ...chat, messages: Array(81).fill({ role: 'owner', text: 'x' }) })))
+await check('editor deletes their own Dawn conversation', assertSucceeds(deleteDoc(doc(editorCtx, 'tests/s1/dawnChats/editor-uid'))))
+
 await check('owner deletes the test doc', assertSucceeds(deleteDoc(doc(owner, 'tests/t1'))))
 
 console.log(`\n${passed} passed, ${failed} failed`)

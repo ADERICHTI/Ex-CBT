@@ -11,6 +11,9 @@ const SUITE_FEATURE_LABELS = {
   'edit-form': 'Edit a form with AI',
   'design-screens': 'Design screens with AI',
   'edit-screen': 'Change a screen with AI',
+  'dawn-chat': 'Talk with Dawn',
+  'dawn-plan': 'Plan a change with Dawn',
+  'hypercbt-chat': 'Talk with Dawn',
 }
 
 // What a ledger entry was, in words.

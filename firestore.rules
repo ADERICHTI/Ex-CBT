@@ -134,6 +134,20 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // tests/{testId}/dawnChats/{uid} - Dawn the copilot: each editor's own
+      // conversation about this test. Only they can read or change it (not
+      // even the test's other editors), and only while they can edit it.
+      match /dawnChats/{uid} {
+        allow read, delete: if isTestEditor(testId) && request.auth.uid == uid;
+        allow create, update: if isTestEditor(testId)
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['messages', 'dismissed', 'updatedAt'])
+          && request.resource.data.messages is list
+          && request.resource.data.messages.size() <= 80
+          && request.resource.data.dismissed is list
+          && request.resource.data.dismissed.size() <= 100;
+      }
+
       // tests/{testId}/sharing/data - pending invites (emails). Server only.
       match /sharing/{doc} {
         allow read, write: if false;

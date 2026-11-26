@@ -5,7 +5,7 @@ import ConfirmModal from '../../lib/ConfirmModal.jsx'
 import ShareDialog from './ShareDialog.jsx'
 import ThemePanel from './ThemePanel.jsx'
 import DawnOrb from '../ai/DawnOrb.jsx'
-import EditTestDialog from '../ai/EditTestDialog.jsx'
+import { useDawn } from '../ai/dawnContext.js'
 import MenuButton from '../../lib/MenuButton.jsx'
 import NoticeDialog from '../../lib/NoticeDialog.jsx'
 import { useToast } from '../../lib/useToast.jsx'
@@ -47,7 +47,7 @@ export default function TestActions() {
   const [qrOpen, setQrOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
-  const [aiOpen, setAiOpen] = useState(false)
+  const dawn = useDawn()
   const [downloadHypercbtOpen, setDownloadHypercbtOpen] = useState(false)
   const status = test.status ?? 'draft'
   // While a test is open its questions are locked, so history is too.
@@ -185,15 +185,13 @@ export default function TestActions() {
   return (
     <div className="test-actions">
       {/* Questions can't change while candidates are sitting it. */}
+      {/* Dawn: the copilot panel beside every tab of the test. The pill
+          opens and closes it. Questions can't change while candidates are
+          sitting it, so it's hidden then. */}
       {status !== 'open' && (
-        <button
-          type="button"
-          className="icon-btn test-ai test-desktop"
-          onClick={() => setAiOpen(true)}
-          aria-label="Edit with Dawn"
-          title="Edit with Dawn"
-        >
-          <DawnOrb size={24} />
+        <button type="button" className="dawn-pill test-desktop" onClick={dawn.toggle} aria-pressed={dawn.open} aria-label="Ask Dawn">
+          <DawnOrb size={20} />
+          <span>Ask Dawn</span>
         </button>
       )}
       <button
@@ -284,7 +282,7 @@ export default function TestActions() {
         items={[
           ...(historyOn && canUndo ? [{ label: 'Undo', icon: Undo2, onSelect: undo }] : []),
           ...(historyOn && canRedo ? [{ label: 'Redo', icon: Redo2, onSelect: redo }] : []),
-          ...(status !== 'open' ? [{ label: 'Edit with Dawn', icon: DawnOrb, onSelect: () => setAiOpen(true) }] : []),
+          ...(status !== 'open' ? [{ label: dawn.open ? 'Close Dawn' : 'Ask Dawn', icon: DawnOrb, onSelect: dawn.toggle }] : []),
           { label: 'Theme', icon: Palette, onSelect: () => setThemeOpen(true) },
           { label: 'Preview as a candidate', icon: Eye, onSelect: openPreview },
           { label: 'Print', icon: Printer, onSelect: openPrint },
@@ -308,7 +306,6 @@ export default function TestActions() {
         draft={draft}
         onToast={showToast}
       />
-      <EditTestDialog open={aiOpen} onClose={() => setAiOpen(false)} onApplied={showToast} />
       <ThemePanel open={themeOpen} onClose={() => setThemeOpen(false)} />
       <ShareDialog
         open={shareOpen}

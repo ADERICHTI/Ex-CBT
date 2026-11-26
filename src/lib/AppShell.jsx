@@ -20,8 +20,9 @@ import { suiteUrl } from './site.js'
 //   actions  - extra top-bar buttons, before the theme switch
 //   switcher - show the QT apps grid: home only by default (the page with
 //              search; owner, 2026-11-26), never inside a test or the editor
+//   aside    - a panel beside the content card (Dawn); a bottom sheet on phones
 //   children - content to show instead of the route's <Outlet />
-export default function AppShell({ nav = null, search = false, center = null, actions = null, switcher = search, children }) {
+export default function AppShell({ nav = null, search = false, center = null, actions = null, switcher = search, aside = null, children }) {
   const { theme, toggleTheme } = useTheme()
   const keep = useKeep() // null outside test makers' screens
   const [searchText, setSearchText] = useState('')
@@ -43,6 +44,7 @@ export default function AppShell({ nav = null, search = false, center = null, ac
       className="shell"
       data-sidebar={!nav ? 'none' : sidebarOpen ? 'open' : 'closed'}
       data-drawer={drawerOpen ? 'open' : 'closed'}
+      data-aside={aside ? 'open' : undefined}
     >
       <header className={`topbar${hasCenter ? ' topbar-has-center' : ''}${search ? ' topbar-home' : ''}`}>
         <div className="topbar-start">
@@ -114,6 +116,7 @@ export default function AppShell({ nav = null, search = false, center = null, ac
             <PanelLeft size={16} />
           </button>
           {card}
+          {aside && <div className="shell-aside">{aside}</div>}
         </div>
       ) : (
         card
