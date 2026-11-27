@@ -70,6 +70,20 @@ export const AI_FEATURES = {
     overheadTokens: 1200,
     typical: { inputTokens: 2500, outputTokens: 2200 },
   },
+  // Dawn's test edits (owner, 2026-11-27): the whole test when small, else
+  // a map plus the target questions; only the changes come back.
+  'edit-test-ops': {
+    app: 'hypercbt',
+    label: 'Change a test with Dawn',
+    tiers: ['quick', 'standard', 'best'],
+    defaultTier: 'quick',
+    maxChars: { edit: 3000 },
+    maxTestChars: 40000,
+    maxTokens: { edit: 6000 },
+    minTokens: { edit: 600 },
+    overheadTokens: 1700, // system prompt, question rules, 2 examples and schema
+    typical: { inputTokens: 1500, outputTokens: 500 },
+  },
   // Dawn the copilot (owner, 2026-11-26), HyperCBT's harness: every message
   // gets a reply in words first: an answer, 1-3 questions with tap chips, a
   // plan of the test to edit, or one change to "Do it". It changes nothing
@@ -85,7 +99,7 @@ export const AI_FEATURES = {
     maxHistoryChars: 6000, // the conversation before it, newest kept
     maxTokens: { chat: 1500 },
     minTokens: { chat: 600 },
-    overheadTokens: 1100, // system prompt and schema
+    overheadTokens: 1400, // system prompt, 2 examples and schema
     typical: { inputTokens: 2500, outputTokens: 450 },
   },
 }
@@ -96,12 +110,21 @@ export function inputTokensFor(feature, chars) {
 }
 
 // The least and the most a run reserves, before knowing the balance.
-export function holdRange(billing, feature, tier, mode, chars) {
+// maxOut: a smaller output budget for this run (aiRun's input.maxOut,
+// clamped the same way there), so a small change reserves only what it needs.
+export function outputBudget(feature, mode, maxOut) {
+  const f = AI_FEATURES[feature]
+  const want = Number(maxOut)
+  if (!Number.isFinite(want) || want <= 0) return f.maxTokens[mode]
+  return Math.max(f.minTokens[mode], Math.min(f.maxTokens[mode], Math.round(want)))
+}
+export function holdRange(billing, feature, tier, mode, chars, maxOut) {
   const f = AI_FEATURES[feature]
   const model = billing.tiers[tier]
   const input = inputTokensFor(feature, chars)
+  const most = outputBudget(feature, mode, maxOut)
   return {
-    min: holdFor(billing, model, input, f.minTokens[mode]),
-    max: holdFor(billing, model, input, f.maxTokens[mode]),
+    min: holdFor(billing, model, input, Math.min(f.minTokens[mode], most)),
+    max: holdFor(billing, model, input, most),
   }
 }

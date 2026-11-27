@@ -13,6 +13,7 @@ const SUITE_FEATURE_LABELS = {
   'edit-screen': 'Change a screen with AI',
   'dawn-chat': 'Talk with Dawn',
   'dawn-plan': 'Plan a change with Dawn',
+  'edit-questions': 'Change questions with Dawn',
   'hypercbt-chat': 'Talk with Dawn',
 }
 

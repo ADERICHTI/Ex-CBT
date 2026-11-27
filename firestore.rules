@@ -135,13 +135,17 @@ service cloud.firestore {
       }
 
       // tests/{testId}/dawnChats/{uid} - Dawn the copilot: each editor's own
-      // conversation about this test. Only they can read or change it (not
+      // conversation about this test, with Dawn's short rolling memo and the
+      // Standard / Best choice. Only they can read or change it (not
       // even the test's other editors), and only while they can edit it.
       match /dawnChats/{uid} {
         allow read, delete: if isTestEditor(testId) && request.auth.uid == uid;
         allow create, update: if isTestEditor(testId)
           && request.auth.uid == uid
-          && request.resource.data.keys().hasOnly(['messages', 'dismissed', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['messages', 'dismissed', 'memo', 'quality', 'updatedAt'])
+          && request.resource.data.get('memo', '') is string
+          && request.resource.data.get('memo', '').size() <= 600
+          && request.resource.data.get('quality', 'standard') in ['standard', 'best']
           && request.resource.data.messages is list
           && request.resource.data.messages.size() <= 80
           && request.resource.data.dismissed is list

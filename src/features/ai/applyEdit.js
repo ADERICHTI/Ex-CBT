@@ -1,24 +1,5 @@
-import { newQuestionId } from '../../services/firestore.js'
-
-// edit-test's test → the editor's draft. Questions keep their ids ("new-…"
-// ones get fresh ids); answerIndex -1 means no marked answer.
-export function toDraft(draft, test) {
-  const known = new Set(draft.questions.map((q) => q.id))
-  const questions = test.questions.map((q) => ({
-    id: known.has(q.id) ? q.id : newQuestionId(),
-    question: q.question,
-    options: q.options,
-    correct: q.answerIndex >= 0 ? q.answerIndex : null,
-    explanation: q.explanation ?? '',
-    difficulty: q.difficulty ?? '',
-  }))
-  return {
-    ...draft,
-    displayName: test.title || draft.displayName,
-    minutes: test.minutes ?? draft.minutes,
-    questions,
-  }
-}
+// What Dawn's changes did, for its report (read from the test before and
+// after, never from the AI's own summary). Edits are applied by testOps.js.
 
 // What a change did, in counts, for Dawn's report.
 export function changes(before, after) {
