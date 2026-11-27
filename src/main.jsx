@@ -23,6 +23,10 @@ import ResultsTab from './features/test/ResultsTab.jsx'
 import SettingsTab from './features/test/SettingsTab.jsx'
 import PrintTest from './features/test/PrintTest.jsx'
 import { BASE } from './lib/site.js'
+import { initTips } from './lib/tips.js'
+
+// The one styled tooltip for every title (never the browser's own box).
+initTips()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

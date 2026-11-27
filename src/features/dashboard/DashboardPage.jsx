@@ -157,7 +157,7 @@ export default function DashboardPage() {
           <span className="start-visual start-visual-icon start-visual-ai">
             <DawnOrb size={44} />
           </span>
-          <span className="start-label">Create with Dawn</span>
+          <span className="start-label" data-tip="Create with Dawn" data-tip-cut="">Create with Dawn</span>
         </button>
         <button
           type="button"
@@ -168,7 +168,7 @@ export default function DashboardPage() {
           <span className="start-visual start-visual-icon">
             <Plus size={36} strokeWidth={1.5} />
           </span>
-          <span className="start-label">Blank test</span>
+          <span className="start-label" data-tip="Blank test" data-tip-cut="">Blank test</span>
         </button>
         {START_TEMPLATES.map((t) => (
           <button
@@ -181,14 +181,14 @@ export default function DashboardPage() {
             <span className="start-visual">
               <TestThumbnail title={t.preview.displayName} questions={t.preview.questions} />
             </span>
-            <span className="start-label">{t.name}</span>
+            <span className="start-label" data-tip={t.name} data-tip-cut="">{t.name}</span>
           </button>
         ))}
         <button type="button" className="start-card" onClick={() => setImporting(true)} disabled={creating}>
           <span className="start-visual start-visual-icon">
             <Upload size={30} strokeWidth={1.5} />
           </span>
-          <span className="start-label">Import questions</span>
+          <span className="start-label" data-tip="Import questions" data-tip-cut="">Import questions</span>
         </button>
       </section>
 

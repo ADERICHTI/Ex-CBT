@@ -76,9 +76,18 @@
   color: var(--accent);
 }
 
+.start-card {
+  min-width: 0;
+}
+
+/* One line, cut with an ellipsis, so the rows stay even whatever a
+   template's name; the full name shows in the tooltip (data-tip-cut). */
 .start-label {
+  overflow: hidden;
   font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* ── Recent tests ────────────────────────────────────────── */
@@ -513,5 +522,27 @@
   .card-star {
     width: 40px;
     height: 40px;
+  }
+}
+
+/* Phones: the place chips are one row that never wraps and scrolls sideways
+   (as Quickdesign's home pills), running out to the content card's edges -
+   the card's own padding (20px here, AppShell.css .shell-home). */
+@media (max-width: 640px) {
+  .places {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* 4px above and below so a chip's focus ring isn't clipped by the scroll. */
+    margin: -8px -20px -4px;
+    padding: 4px 20px;
+  }
+
+  .places::-webkit-scrollbar {
+    display: none;
+  }
+
+  .places > * {
+    flex-shrink: 0;
   }
 }

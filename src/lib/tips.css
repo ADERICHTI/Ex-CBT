@@ -1,0 +1,68 @@
+/* The app's one tooltip (lib/tips.js), as Quickdesign's .ftip. */
+:root {
+  --tip-bg: #1d1b2b;
+}
+
+:root[data-theme='dark'] {
+  --tip-bg: #000000;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --tip-bg: #000000;
+  }
+}
+
+.ftip {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--tip-bg);
+  color: #fff;
+  box-shadow: var(--shadow-pop, 0 10px 30px rgb(15 16 30 / 0.22), 0 1px 3px rgb(0 0 0 / 0.12));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition:
+    opacity 0.12s,
+    transform 0.12s;
+}
+
+.ftip[data-side='above'] {
+  transform: translateY(3px);
+}
+
+.ftip.on {
+  opacity: 1;
+  transform: none;
+}
+
+.ftip-keys {
+  display: flex;
+  flex: none;
+  gap: 3px;
+}
+
+.ftip kbd {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.16);
+  font: 600 11px/1.5 inherit;
+  font-family: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ftip {
+    transition: none;
+  }
+}
