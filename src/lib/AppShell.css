@@ -493,6 +493,14 @@
   }
 }
 
+/* and PeraForm's 16px above and below the card from 768px up (8px on
+   smaller screens, as already), so the content starts at the same y. */
+@media (min-width: 768px) {
+  .shell-home .content-card {
+    margin-block: 16px;
+  }
+}
+
 /* Tablets: the sidebar is a drawer, so two columns. */
 @media (max-width: 767px) {
   .shell[data-aside='open'] .shell-main {
