@@ -480,6 +480,19 @@
   }
 }
 
+/* Home content: the same width as PeraForm's dashboard at every size
+   (quick-layout/DESIGN.md §8) - PeraForm's card padding, and its 16px
+   phone margin (not the 12px used on other narrow-phone pages). */
+.shell-home .content-card {
+  padding: clamp(20px, 3vw, 36px);
+}
+
+@media (max-width: 480px) {
+  .shell-home .content-card {
+    margin: 8px 16px;
+  }
+}
+
 /* Tablets: the sidebar is a drawer, so two columns. */
 @media (max-width: 767px) {
   .shell[data-aside='open'] .shell-main {

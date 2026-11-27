@@ -41,7 +41,7 @@ export default function AppShell({ nav = null, search = false, center = null, ac
 
   return (
     <div
-      className="shell"
+      className={`shell${search ? ' shell-home' : ''}`}
       data-sidebar={!nav ? 'none' : sidebarOpen ? 'open' : 'closed'}
       data-drawer={drawerOpen ? 'open' : 'closed'}
       data-aside={aside ? 'open' : undefined}
