@@ -320,7 +320,7 @@
 /* ── Footer ──────────────────────────────────────────────── */
 .footerbar {
   flex-shrink: 0;
-  padding: 10px var(--gutter);
+  padding: 14px var(--gutter);
   text-align: center;
   color: var(--text-muted);
   font-size: 12px;
