@@ -24,7 +24,7 @@ const newId = () => `${Date.now().toString(36)}-${(counter++).toString(36)}`
 // Dawn the copilot, in HyperCBT's test editor. The flow is Dawn's shared
 // engine (quality-tools/dawn/core); HyperCBT supplies its adapter
 // (dawnAdapter.js) and the live state: the test, the wallet and the AI.
-// The shared panel (quality-tools/shared/dawn) draws it.
+// The shared panel (quality-tools/dawn/panel) draws it.
 export default function DawnCopilot() {
   const { open, setOpen } = useDawn()
   const { test, draft, edit, undo, flush } = useTestEditor()

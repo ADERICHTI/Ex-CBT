@@ -1266,7 +1266,7 @@ a.dawn-go {
   vertical-align: -2px;
 }
 
-/* Dawn's copilot panel (shared, quality-tools/shared/dawn): the orb's
+/* Dawn's copilot panel (shared, quality-tools/dawn/panel): the orb's
    rays light in turn while Dawn replies or builds (as in PeraForm). */
 .dawn-panel.is-thinking .dawn-orb-ray {
   animation: dawn-ray 1.4s ease-in-out infinite;

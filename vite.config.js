@@ -11,9 +11,10 @@ import { defineConfig } from 'vite'
 process.env.VITE_SUITE_ORIGIN ||= 'https://qualitytools.fly.dev'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-// Dawn's copilot panel, shared by every QT app: '@dawn/DawnPanel.jsx'.
+// Dawn's panel, shared by every QT app (framework-free, with a React
+// wrapper): '@dawn/DawnPanel.jsx'.
 // It has no node_modules of its own, so React comes from here (dedupe).
-const dawn = path.resolve(here, '../quality-tools/shared/dawn')
+const dawn = path.resolve(here, '../quality-tools/dawn/panel')
 // AI features and prices: one source, in PeraForm's functions (the server
 // charges with them), until Dawn's server moves to quality-tools/dawn.
 const suiteAi = [path.resolve(here, '../peraform/functions/ai'), path.resolve(here, '../peraform/functions/billing'), path.resolve(here, '../quality-tools/dawn/core')]
