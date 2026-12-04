@@ -16,7 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 const dawn = path.resolve(here, '../quality-tools/shared/dawn')
 // AI features and prices: one source, in PeraForm's functions (the server
 // charges with them), until Dawn's server moves to quality-tools/dawn.
-const suiteAi = [path.resolve(here, '../peraform/functions/ai'), path.resolve(here, '../peraform/functions/billing')]
+const suiteAi = [path.resolve(here, '../peraform/functions/ai'), path.resolve(here, '../peraform/functions/billing'), path.resolve(here, '../quality-tools/dawn/core')]
 
 // https://vite.dev/config/
 export default defineConfig({
