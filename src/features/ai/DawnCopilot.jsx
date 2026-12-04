@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
 import DawnPanel from '@dawn/DawnPanel.jsx'
@@ -55,10 +54,6 @@ export default function DawnCopilot() {
     },
   })
 
-  // Each Dawn change remembers the test it left, for its Undo.
-  useEffect(() => {
-    engine?.noteDraft(draft)
-  }, [engine, draft])
 
   if (!engine) return null
   const name = (user?.displayName || '').trim().split(/\s+/)[0]
