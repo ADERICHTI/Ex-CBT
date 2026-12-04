@@ -1,0 +1,48 @@
+{
+  "firestore": [
+    {
+      "database": "hypercbt",
+      "rules": "firestore.rules",
+      "indexes": "firestore.indexes.json"
+    }
+  ],
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "hypercbt",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "*.log"
+      ]
+    },
+    {
+      "source": "../quality-tools/dawn/functions",
+      "codebase": "dawn",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "*.log",
+        "test"
+      ]
+    }
+  ],
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "functions": {
+      "port": 5001
+    },
+    "hosting": {
+      "port": 5000
+    },
+    "ui": {
+      "enabled": true
+    },
+    "singleProjectMode": true
+  }
+}

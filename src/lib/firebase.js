@@ -66,13 +66,13 @@ if (useEmulators) connectFirestoreEmulator(billingDb, '127.0.0.1', port(8080))
 export const suiteDb = getFirestore(firebaseApp, 'suite')
 if (useEmulators) connectFirestoreEmulator(suiteDb, '127.0.0.1', port(8080))
 
-// The suite's shared AI endpoint and wallet set-up (they live in PeraForm's
-// functions; HyperCBT's features are added there - functions/ai/hypercbt.js).
+// The suite's shared AI endpoint and wallet: Dawn's own functions
+// (quality-tools/dawn/functions; HyperCBT's features are in ai/hypercbt.js).
 // AI runs stream progress and can take a while (the function allows 300 s).
-export const callAiRun = httpsCallable(functions, 'aiRun', { timeout: 305_000 })
-export const callEnsureWallet = httpsCallable(functions, 'ensureWallet')
-export const callCreateTopup = httpsCallable(functions, 'createTopup')
-export const callVerifyTopup = httpsCallable(functions, 'verifyTopup')
+export const callAiRun = httpsCallable(functions, 'dawnRun', { timeout: 305_000 })
+export const callEnsureWallet = httpsCallable(functions, 'dawnEnsureWallet')
+export const callCreateTopup = httpsCallable(functions, 'dawnCreateTopup')
+export const callVerifyTopup = httpsCallable(functions, 'dawnVerifyTopup')
 // Sends the verify-your-email link from the Quality Tools mailbox, in
 // HyperCBT's wording (also in PeraForm's functions). 5 an hour per account.
 export const callSendVerification = httpsCallable(functions, 'sendVerification')

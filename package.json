@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "dev:emulators": "vite --mode emulators",
-    "emulators": "firebase emulators:start --only auth,firestore,functions",
+    "emulators": "node scripts/emulators.mjs",
     "test": "node --test tests/dawn.test.mjs tests/difficultyStats.test.mjs tests/entries.test.mjs",
     "test:rules": "firebase emulators:exec --only firestore --project demo-hypercbt \"node tests/firestore.rules.test.mjs\""
   },

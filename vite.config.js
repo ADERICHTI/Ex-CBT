@@ -15,9 +15,9 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 // wrapper): '@dawn/DawnPanel.jsx'.
 // It has no node_modules of its own, so React comes from here (dedupe).
 const dawn = path.resolve(here, '../quality-tools/dawn/panel')
-// AI features and prices: one source, in PeraForm's functions (the server
-// charges with them), until Dawn's server moves to quality-tools/dawn.
-const suiteAi = [path.resolve(here, '../peraform/functions/ai'), path.resolve(here, '../peraform/functions/billing'), path.resolve(here, '../quality-tools/dawn/core')]
+// AI features and prices: one source, Dawn's functions (the server charges
+// with them), plus Dawn's shared engine.
+const suiteAi = [path.resolve(here, '../quality-tools/dawn/functions'), path.resolve(here, '../quality-tools/dawn/core')]
 
 // https://vite.dev/config/
 export default defineConfig({
