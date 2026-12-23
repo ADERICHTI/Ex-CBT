@@ -9,9 +9,12 @@ export const BASE = import.meta.env.BASE_URL.replace(/\/+$/, '')
 export const appUrl = (path = '/') => `${window.location.origin}${BASE}${path}`
 
 // The suite site (home, Privacy, Terms, apps.json).
-export const SUITE_ORIGIN = import.meta.env.VITE_SUITE_ORIGIN.replace(/\/+$/, '')
+// It has two addresses; links stay on the one the person is using.
+const MAIN_ORIGIN = import.meta.env.VITE_SUITE_ORIGIN.replace(/\/+$/, '')
+const SUITE_ORIGINS = [MAIN_ORIGIN, 'https://tools.cxpr.space']
+export const SUITE_ORIGIN = SUITE_ORIGINS.includes(globalThis.location?.origin) ? globalThis.location.origin : MAIN_ORIGIN
 export const suiteUrl = (path = '/') => `${SUITE_ORIGIN}${path}`
 
 // True on the suite's own host (qualitytools.fly.dev), where Firebase's
 // /__/auth pages are passed through, so sign-in can use this host.
-export const onSuiteHost = () => window.location.origin === SUITE_ORIGIN
+export const onSuiteHost = () => SUITE_ORIGINS.includes(window.location.origin)

@@ -26,6 +26,8 @@ export function appBase(request) {
   if (process.env.FUNCTIONS_EMULATOR === 'true' && origin && LOCAL.test(origin)) {
     return origin + new URL(main).pathname.replace(/\/+$/, '');
   }
+  // The suite's second address: links go back to the one the person is using.
+  if (origin === 'https://tools.cxpr.space') return origin + new URL(main).pathname.replace(/\/+$/, '');
   return main;
 }
 
