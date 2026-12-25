@@ -979,16 +979,6 @@
   display: block;
 }
 
-/* On this warm button the sunrise sits on a white disc, so its rays stay clear. */
-:root .dawn-go .dawn-orb[aria-hidden] {
-  --dawn-line-a: #5a45c8;
-  --dawn-line-b: #2b2350;
-  box-sizing: border-box;
-  padding: 4px;
-  border-radius: 50%;
-  background: #fff;
-}
-
 .dawn-go:hover:not(:disabled) {
   filter: saturate(1.1);
   transform: translateY(-1px);
