@@ -12,7 +12,6 @@ import { dawnGreeting } from './dawn.js'
 import { hypercbtAdapter } from './dawnAdapter.js'
 import { scaledMinutes } from './dawnChat.js'
 import { useDawn } from './dawnContext.js'
-import DawnOrb from './DawnOrb.jsx'
 import { useAiRun } from './useAiRun.js'
 import './ai.css'
 
@@ -71,7 +70,6 @@ export default function DawnCopilot() {
           Tell me what your test needs, or let’s plan it together. Nothing changes until you say <b>Build</b>.
         </>
       }
-      orb={<DawnOrb size={30} />}
       messages={state.messages}
       thinking={state.thinking}
       busy={state.busy}

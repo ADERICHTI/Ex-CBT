@@ -150,7 +150,7 @@ export default function AiStudio({
       >
         <header className="ai-create-top dawn-top">
           <span className="dawn-brand">
-            <DawnOrb size={30} />
+            <DawnOrb size={30} moment={running ? 'thinking' : typed ? 'listening' : 'greeting'} />
             <b>Dawn</b>
             <span className="dawn-what">· {label}</span>
           </span>

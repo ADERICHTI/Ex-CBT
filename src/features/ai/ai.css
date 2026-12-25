@@ -979,6 +979,16 @@
   display: block;
 }
 
+/* On this warm button the sunrise sits on a white disc, so its rays stay clear. */
+:root .dawn-go .dawn-orb[aria-hidden] {
+  --dawn-line-a: #5a45c8;
+  --dawn-line-b: #2b2350;
+  box-sizing: border-box;
+  padding: 4px;
+  border-radius: 50%;
+  background: #fff;
+}
+
 .dawn-go:hover:not(:disabled) {
   filter: saturate(1.1);
   transform: translateY(-1px);
@@ -1003,75 +1013,13 @@ a.dawn-go {
   color: var(--text);
 }
 
-/* The orb's life: the core breathes, a glint crosses the glass, and while
-   Dawn works the rays light up one by one. */
-.dawn-orb-core {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: dawn-breathe 3.2s ease-in-out infinite;
-}
-
-.dawn-orb-glint {
-  transform-box: view-box;
-  animation: dawn-glint 5s ease-in-out infinite;
-}
-
-.dawn-orb-ray {
-  transform-box: view-box;
-  transform-origin: 64px 74px;
-}
-
-.is-thinking .dawn-top .dawn-orb-ray {
-  animation: dawn-ray 1.4s ease-in-out infinite;
-  animation-delay: calc(var(--i) * 0.11s);
-}
-
-.is-thinking .dawn-top .dawn-orb-core {
-  animation-duration: 1.4s;
-}
-
-@keyframes dawn-breathe {
-  50% {
-    opacity: 0.72;
-    transform: scale(0.94);
-  }
-}
-
-@keyframes dawn-glint {
-  0%,
-  55% {
-    transform: translateX(-140px);
-  }
-  85%,
-  100% {
-    transform: translateX(150px);
-  }
-}
-
-@keyframes dawn-ray {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.82);
-  }
-  40% {
-    opacity: 1;
-    transform: scale(1.06);
-  }
-}
-
 /* Reduced motion: the light holds still; the thinking state is a steady
    glow and a lit edge. */
 @media (prefers-reduced-motion: reduce) {
   .is-dawn *,
   .is-dawn .dawn-edge,
-  .is-dawn .dawn-glow,
-  .dawn-orb * {
+  .is-dawn .dawn-glow {
     animation: none !important;
-  }
-
-  .dawn-orb-glint {
-    display: none;
   }
 
   .is-dawn.is-thinking .dawn-glow {
@@ -1266,17 +1214,3 @@ a.dawn-go {
   vertical-align: -2px;
 }
 
-/* Dawn's copilot panel (shared, quality-tools/dawn/panel): the orb's
-   rays light in turn while Dawn replies or builds (as in PeraForm). */
-.dawn-panel.is-thinking .dawn-orb-ray {
-  animation: dawn-ray 1.4s ease-in-out infinite;
-  animation-delay: calc(var(--i) * 0.11s);
-}
-.dawn-panel.is-thinking .dawn-orb-core {
-  animation-duration: 1.4s;
-}
-@media (prefers-reduced-motion: reduce) {
-  .dawn-panel .dawn-orb * {
-    animation: none !important;
-  }
-}
