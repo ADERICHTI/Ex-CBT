@@ -242,6 +242,12 @@ await check('deleteTest removes the test and everything under it', async () => {
   await check('Preview: the owner marks against every check', async () => {
     equal((await run({ source: HALF, all: true }, OWNER)).mark, { passed: 2, total: 4, points: 0.5, status: 'wrong' })
   })
+  await check('Try: a question that isn’t saved yet, against its own checks', async () => {
+    const draft = { language: 'python', checks: checks.slice(1, 3) }
+    const r = await fns.runTestCode.run(req(OWNER, { draft, source: HALF }))
+    equal(r.runs.map((x) => x.pass), [true, false])
+    await expectError(fns.runTestCode.run(req(OWNER, { draft: { language: 'bash', checks }, source: 'ls' })), 'invalid-argument')
+  })
   await check('submit saves the code and waits for marking', async () => {
     await submit('c1', HALF)
     const s = (await sub('c1').get()).data()

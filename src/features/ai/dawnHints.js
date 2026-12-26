@@ -5,6 +5,8 @@
 //   → [{ id, text, actionLabel, ask }]; id is stable, so a dismissed hint
 //     stays dismissed while the problem is the same.
 
+import { LANGUAGES, codeProblems } from '../../lib/code.js'
+
 const norm = (s) => (typeof s === 'string' ? s.trim().toLowerCase().replace(/\s+/g, ' ') : '')
 const filled = (q) => (q.options ?? []).filter((o) => norm(o))
 const named = (q) => `“${q.question.trim()}”`
@@ -26,6 +28,17 @@ export function dawnHints(draft) {
       text: `Question ${n} needs answer options.`,
       actionLabel: 'Suggest some',
       ask: `Question ${n} ${named(q)} has ${filled(q).length ? 'only one option' : 'no options'} yet. Suggest some options for it, with the right one.`,
+    })
+  }
+
+  // A code question whose checks aren't finished.
+  for (const { q, n } of numbered) {
+    if (choice({ q }) || !codeProblems(q, n).length) continue
+    hints.push({
+      id: `no-checks:${q.id}`,
+      text: `Question ${n}’s checks aren’t finished.`,
+      actionLabel: 'Write them',
+      ask: `Question ${n} ${named(q)} is a ${LANGUAGES[q.language]} code question and its checks aren’t finished. Write its checks.`,
     })
   }
 

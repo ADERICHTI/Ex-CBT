@@ -11,6 +11,7 @@ export const MAX_SOURCE = 20_000; // characters in one answer (or one box, for H
 const MAX_CHECKS = 20;
 const BUSY_WAITS = [500, 1500, 3000];
 
+export const LANGUAGES = ['python', 'java', 'c', 'cpp', 'javascript', 'web'];
 export const isCode = (q) => q?.type === 'code';
 const isWeb = (q) => q.language === 'web';
 const text = (v) => (typeof v === 'string' ? v : '');

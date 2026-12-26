@@ -3,12 +3,14 @@ import { Check, CircleCheck } from 'lucide-react'
 import { formatCredits } from '../credits/pricing.js'
 import { useWallet } from '../credits/walletContext.js'
 import { useTestEditor } from '../test/testContext.js'
+import { callRunCode } from '../../services/firestore.js'
 import { BASE } from '../../lib/site.js'
 import { isCode } from '../../lib/code.js'
 import { CREDITS_URL } from '../credits/BalanceChip.jsx'
 import { AI_FEATURES, holdRange } from './catalog.js'
 import DawnTask from './DawnTask.jsx'
 import { applied, hasFix } from './reviewFix.js'
+import { trySolutions } from './tryCode.js'
 import { useAiRun } from './useAiRun.js'
 
 const FEATURE = 'review-test'
@@ -21,6 +23,9 @@ const KIND_LABELS = {
   'weak-options': 'Weak wrong options',
   spelling: 'Spelling and grammar',
   giveaway: 'Gives the answer away',
+  'doubtful-check': 'Check the expected output',
+  'weak-checks': 'Checks that miss something',
+  'check-result': 'Dawn’s answer didn’t pass',
   other: 'Worth a look',
 }
 
@@ -70,10 +75,12 @@ export default function ReviewDialog({ open, onClose }) {
     }
     const data = await ai.run(FEATURE, tier, { testId: test.id, focus }, { needed: range.min, spendable })
     if (!data) return
+    // Dawn's own answers to the code questions, run against their checks.
+    const ran = await trySolutions(callRunCode, data.result.solutions, draft.questions)
     ai.finish()
-    // Dawn reviews multiple choice; its ideas for options don't fit code questions.
+    // Ideas for options don't fit code questions.
     const fits = (s) => !isCode(byId.get(s.questionId)?.q) || (s.options == null && s.answerIndex == null)
-    setReport({ ...data.result, suggestions: (data.result.suggestions ?? []).filter(fits), charged: data.charged })
+    setReport({ ...data.result, suggestions: [...ran, ...(data.result.suggestions ?? []).filter(fits)], charged: data.charged })
   }
 
   function apply(index, s) {

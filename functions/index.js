@@ -35,7 +35,7 @@ function requireVerifiedMaker(request) {
   }
 }
 
-import { cleanSource, isCode, markOf, roundMark, runChecks } from './code.js';
+import { LANGUAGES, cleanSource, isCode, markOf, roundMark, runChecks } from './code.js';
 import { SMTP_PASS, appBase, emailHtml, sendMail } from './mail.js';
 
 // Function names are shared by every app in the quality-toolsx project
@@ -266,16 +266,21 @@ const cut = (s) => (s.length > CUT ? `${s.slice(0, CUT)}\n…` : s);
 
 // The Run button. A candidate mid-attempt runs the visible examples, or
 // their own input; hidden checks never run here. `all: true` (preview, for
-// people the test is shared with) marks against every check.
+// people the test is shared with) marks against every check. `draft` tries a
+// question that isn't saved yet (Dawn's sample answers) against its checks.
 export const runTestCode = onCall(
   async (request) => {
     const email = request.auth?.token?.email;
     if (!email) throw new HttpsError('unauthenticated', 'Sign in required.');
-    const { testId, attemptId, index, source: raw, input, all = false } = request.data ?? {};
-    if (typeof testId !== 'string' || !testId || !Number.isInteger(index)) throw new HttpsError('invalid-argument', 'No question.');
+    const { testId, attemptId, index, source: raw, input, draft, all = false } = request.data ?? {};
+    const drafted = draft && typeof draft === 'object';
+    if (!drafted && (typeof testId !== 'string' || !testId || !Number.isInteger(index))) throw new HttpsError('invalid-argument', 'No question.');
 
     let test;
-    if (typeof attemptId === 'string' && attemptId) {
+    if (drafted) {
+      requireVerifiedMaker(request);
+      if (!LANGUAGES.includes(draft.language) || !Array.isArray(draft.checks) || !draft.checks.length) throw new HttpsError('invalid-argument', 'No question.');
+    } else if (typeof attemptId === 'string' && attemptId) {
       const attempt = (await db.doc(`tests/${testId}/submissions/${attemptId}`).get()).data();
       if (attempt?.userEmail !== email) throw new HttpsError('permission-denied', 'Not your attempt.');
       if (attempt.testTaken) throw new HttpsError('failed-precondition', 'Already submitted.');
@@ -284,7 +289,7 @@ export const runTestCode = onCall(
       requireVerifiedMaker(request);
       ({ test } = await editableTest(testId, request, { viewers: true }));
     }
-    const q = test?.questions?.[index];
+    const q = drafted ? { type: 'code', language: draft.language } : test?.questions?.[index];
     if (!isCode(q)) throw new HttpsError('not-found', 'That isn’t a code question.');
     const source = cleanSource(q, raw);
     if (source === null) throw new HttpsError('invalid-argument', 'Write some code first.');
@@ -292,9 +297,11 @@ export const runTestCode = onCall(
       throw new HttpsError('resource-exhausted', 'That’s a lot of runs. Wait a minute, then run it again.');
     }
 
-    const marking = all === true && !attemptId;
+    const marking = drafted || (all === true && !attemptId);
     const own = !marking && typeof input === 'string' && q.language !== 'web';
-    const checks = marking
+    const checks = drafted
+      ? draft.checks.filter((c) => c && typeof c === 'object')
+      : marking
       ? ((await db.doc(`tests/${testId}/answerKey/data`).get()).data()?.code?.[index]?.checks ?? [])
       : own
         ? [{ input: input.slice(0, 10_000), output: '' }]

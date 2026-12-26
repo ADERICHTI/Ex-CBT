@@ -4,13 +4,14 @@ import { AI_FEATURES } from './catalog.js'
 import { buildInstruction, contentKey, estimateChange, fixesOnly, reviewInstruction, testForDawn, touchedIds } from './dawnChat.js'
 import { dawnHints } from './dawnHints.js'
 import { applyTestOps } from './testOps.js'
+import { tryOps } from './tryCode.js'
 
 // HyperCBT's adapter for Dawn's shared engine (quality-tools/dawn/core).
 // Everything here is about tests: one tool (the questions, changes only),
 // how it runs and lands, Best's review, estimates and hints. The flow
 // itself is the engine's.
 //
-// ctx (from DawnCopilot): { testId, view, billing }
+// ctx (from DawnCopilot): { testId, view, billing, runCode }
 
 const EDIT = 'edit-test-ops'
 // Flash-Lite, as PeraForm's edits (checked by peraform's npm run eval:dawn).
@@ -64,7 +65,8 @@ export const hypercbtAdapter = {
       ...(part.maxOut ? { maxOut: part.maxOut } : {}),
     })
     if (!data) return null
-    const r = applyTestOps(work, data.result)
+    const ops = await tryOps(ctx.runCode, data.result.ops, work.questions)
+    const r = applyTestOps(work, { ...data.result, ops })
     return { ...r, lines: changes(work, r.draft).lines }
   },
 
@@ -79,7 +81,13 @@ export const hypercbtAdapter = {
       test: testForDawn(after),
       maxOut: REVIEW_BUDGET,
     },
-    apply: (d, result) => applyTestOps(d, fixesOnly(result)),
+    // A fix to a code part isn't tried here, so applyTestOps leaves it out
+    // and says why: the code passed its checks already.
+    apply: (d, result) => {
+      const fixes = fixesOnly(result)
+      const why = 'Dawn’s second look wanted to change a code question’s checks; ask for that on its own'
+      return applyTestOps(d, { ...fixes, ops: fixes.ops.map((o) => (o.code === undefined ? o : { ...o, code: null, codeWhy: why })) })
+    },
   }),
 
   contentKey,

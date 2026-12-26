@@ -12,6 +12,7 @@ import {
   reopened,
   reviewInstruction as engineReviewInstruction,
 } from '../../../../quality-tools/dawn/core/engine.js'
+import { CODE_OPS, CODE_QUESTION_TOKENS, codeCount, codeForDawn, editNeedsCode } from '../../../../quality-tools/dawn/functions/ai/hypercbt-code.js'
 import { inputTokensFor, outputBudget } from './catalog.js'
 import { holdFor, typicalCharge } from '../credits/pricing.js'
 export { BIG_CHARGE, KEEP_MESSAGES, REVIEW_BUDGET, fixesOnly, forSaving, reopened }
@@ -26,7 +27,7 @@ export function testForDawn(draft) {
   return {
     title: draft.displayName ?? '',
     minutes: Number(draft.minutes) || 15,
-    questions: (draft.questions ?? []).map((q) => ({
+    questions: (draft.questions ?? []).map((q) => (q.type === 'code' ? codeForDawn(q) : {
       id: q.id,
       question: q.question ?? '',
       options: q.options ?? [],
@@ -62,7 +63,7 @@ export function buildInstruction(plan, hasQuestions, max = 3000) {
   const how = add
     ? 'Keep every question the test has now, unchanged, and add these questions after them.'
     : 'Remove every question the test has now, then add these, and set the title and time limit.'
-  const text = `Build this plan, agreed with the teacher. ${how} Write one multiple-choice question for each line, in order, about what the line says, at the difficulty in brackets, with its right answer marked and a one-sentence explanation.\nmode: ${add ? 'add' : 'new'}\n${planText(plan)}`
+  const text = `Build this plan, agreed with the teacher. ${how} Write one multiple-choice question for each line, in order, about what the line says, at the difficulty in brackets, with its right answer marked and a one-sentence explanation.${codeCount(planText(plan)) ? ' A line that starts with “Code in” is a code question in that language instead.' : ''}\nmode: ${add ? 'add' : 'new'}\n${planText(plan)}`
   return text.slice(0, max)
 }
 
@@ -84,7 +85,7 @@ const MAP_ABOVE_TOKENS = 1500 // as hypercbt.js TEST_MAP_ABOVE_TOKENS
 export function testMap(test) {
   const lines = [`Test: ${test.title || 'Untitled test'} · ${test.questions.length} questions · ${test.minutes ?? 15} min`]
   for (const q of test.questions) {
-    lines.push(`${q.id} · ${String(q.question).replace(/\s+/g, ' ').slice(0, 70)}${q.answerIndex < 0 ? ' · no answer marked' : ''} · ~${Math.ceil(JSON.stringify(q).length / 3)}`)
+    lines.push(`${q.id} · ${String(q.question).replace(/\s+/g, ' ').slice(0, 70)}${q.type === 'code' ? ` · code (${q.language})` : q.answerIndex < 0 ? ' · no answer marked' : ''} · ~${Math.ceil(JSON.stringify(q).length / 3)}`)
   }
   return lines.join('\n')
 }
@@ -96,10 +97,12 @@ export function estimateEdit(billing, part, tier, draft) {
   const whole = JSON.stringify(test)
   const small = Math.ceil(whole.length / 3) <= MAP_ABOVE_TOKENS || !chosen.length
   const instruction = part.instruction?.length ?? 0
-  const inChars = instruction + (small ? whole.length : testMap(test).length + JSON.stringify(chosen).length)
+  const sent = small ? whole : testMap(test) + JSON.stringify(chosen)
+  const inChars = instruction + sent.length + (editNeedsCode(part.instruction, sent) ? CODE_OPS.length : 0)
   const touched = chosen.reduce((n, q) => n + Math.ceil(JSON.stringify(q).length / 3), 0)
-  const newLines = (String(part.instruction ?? '').match(/^- /gm) ?? []).length
-  let outTokens = part.review ? Math.ceil(150 + touched * 0.3) : Math.ceil(touched * 1.2 + newLines * 95 + (newLines ? 0 : instruction / 3) + 150)
+  const codes = codeCount(part.instruction)
+  const newLines = Math.max(0, (String(part.instruction ?? '').match(/^- /gm) ?? []).length - codes)
+  let outTokens = part.review ? Math.ceil(150 + touched * 0.3) : Math.ceil(touched * 1.2 + newLines * 95 + codes * CODE_QUESTION_TOKENS + (newLines ? 0 : instruction / 3) + 150)
   const maxOut = part.review ? REVIEW_BUDGET : Math.ceil(outTokens * 2 + 400)
   const budget = outputBudget(EDIT, 'edit', maxOut)
   outTokens = Math.min(outTokens, budget)

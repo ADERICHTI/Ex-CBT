@@ -6,6 +6,9 @@
 //   draft questions: { id, question, options, correct (index or null), explanation, difficulty }
 //   → { draft, applied, skipped: [{ change, why }] }
 
+import { MAX_CHECK_TEXT } from '../../../../quality-tools/dawn/functions/ai/hypercbt-code.js'
+import { STARTERS, codeFields } from '../../lib/code.js'
+
 const freshId = () => Math.random().toString(36).slice(2, 10) // as services/firestore.js newQuestionId
 const norm = (s) => String(s ?? '').trim().toLowerCase()
 const DIFFICULTIES = ['easy', 'medium', 'hard']
@@ -32,9 +35,19 @@ export function applyTestOps(draft, { ops = [], title, minutes } = {}, newId = f
       }
       const old = items[i]
       const next = { ...old }
-      if (has(op.question)) next.question = String(op.question).trim().slice(0, 1000)
-      // Dawn writes multiple choice only: a code question keeps its checks.
-      if (old.type === 'code' && (has(op.options) || has(op.answer))) {
+      if (has(op.question)) next.question = String(op.question).trim().slice(0, old.type === 'code' || op.code ? 4000 : 1000)
+      // A code question's new code part: only once Dawn's sample answer has
+      // passed its checks on the code server (tryCode.js).
+      if (op.code !== undefined) {
+        const long = old.type === 'code' && old.checks.some((c) => Object.values(c).some((v) => String(v).length > MAX_CHECK_TEXT))
+        if (!op.code || !op.tried || long) {
+          skip(op, long ? 'its checks are too long for Dawn to rewrite' : (op.codeWhy ?? 'Dawn’s sample answer wasn’t tried'))
+          continue
+        }
+        const { language, checks } = op.code
+        const starter = op.code.starter ?? (old.type === 'code' && old.language === language ? old.starter : STARTERS[language])
+        Object.assign(next, codeFields({ language, starter, checks }), { options: [], correct: null })
+      } else if (old.type === 'code' && (has(op.options) || has(op.answer))) {
         skip(op, 'code questions have checks instead of options')
         continue
       }
@@ -60,6 +73,23 @@ export function applyTestOps(draft, { ops = [], title, minutes } = {}, newId = f
         continue
       }
       items[i] = next
+      applied++
+    } else if (op.op === 'add' && op.code !== undefined) {
+      if (!op.code || !op.tried || !has(op.question)) {
+        skip(op, op.codeWhy ? `a code question was left out: ${op.codeWhy}` : 'a new code question needs its words and checks, and Dawn didn’t send them')
+        continue
+      }
+      const item = {
+        id: newId(),
+        question: String(op.question).trim().slice(0, 4000),
+        options: [],
+        correct: null,
+        ...codeFields({ ...op.code, starter: op.code.starter ?? STARTERS[op.code.language] }),
+        explanation: has(op.explanation) ? String(op.explanation).trim().slice(0, 300) : '',
+        difficulty: DIFFICULTIES.includes(op.difficulty) ? op.difficulty : '',
+      }
+      items.splice(place(op.after), 0, item)
+      if (typeof op.id === 'string') ids[op.id] = item.id
       applied++
     } else if (op.op === 'add') {
       const options = cleanOptions(Array.isArray(op.options) ? op.options : [])

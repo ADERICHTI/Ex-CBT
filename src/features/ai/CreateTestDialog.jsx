@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FileText, FileUp, X } from 'lucide-react'
 import { DOC_ACCEPT, DocumentError, readDocument } from '../../lib/readDocument.js'
-import { createTest, newQuestionId } from '../../services/firestore.js'
+import { callRunCode, createTest, newQuestionId } from '../../services/firestore.js'
 import { useAuth } from '../auth/useAuth.js'
 import { formatCredits } from '../credits/pricing.js'
 import { useWallet } from '../credits/walletContext.js'
@@ -10,6 +10,7 @@ import { HoldLine, Progress, TierPicker } from './AiParts.jsx'
 import AiStudio from './AiStudio.jsx'
 import { AI_FEATURES, holdRange } from './catalog.js'
 import { IDEAS } from './createIdeas.js'
+import { eachFew, starterFor, tryCode } from './tryCode.js'
 import { useAiRun } from './useAiRun.js'
 
 const FEATURE = 'create-test'
@@ -30,6 +31,7 @@ export default function CreateTestDialog({ open, onClose, initialMode = 'describ
   const [doc, setDoc] = useState(null) // { name, pages, chars, cut }
   const [reading, setReading] = useState('') // file name while it's read
   const [docError, setDocError] = useState('')
+  const [trying, setTrying] = useState(false) // running Dawn's sample answers
   const fileRef = useRef(null)
   const ai = useAiRun()
 
@@ -71,7 +73,18 @@ export default function CreateTestDialog({ open, onClose, initialMode = 'describ
     if (ai.running || text.trim().length < 3) return
     const data = await ai.run(FEATURE, tier, { mode, text }, { needed: range.min, spendable })
     if (!data) return
-    const { title, minutes, questions } = data.result.test
+    const { title, minutes, questions: written } = data.result.test
+    // Code questions: only those whose sample answer passes its own checks.
+    setTrying(written.some((q) => q.type === 'code'))
+    const tried = await eachFew(written, async (q) => (q.type === 'code' ? { ...q, ...(await tryCode(callRunCode, q.code)) } : q))
+    setTrying(false)
+    const questions = tried.filter((q) => !q.why)
+    const left = tried.length - questions.length
+    if (!questions.length) {
+      ai.finish()
+      ai.setError(`Nothing was saved: ${tried[0].why}. Try again, or describe the program in more detail.`)
+      return
+    }
     try {
       const id = await createTest(user.email, {
         displayName: title || 'Dawn’s test',
@@ -83,12 +96,13 @@ export default function CreateTestDialog({ open, onClose, initialMode = 'describ
           correct: q.answerIndex,
           explanation: q.explanation,
           difficulty: q.difficulty,
+          ...(q.type === 'code' ? { type: 'code', correct: null, language: q.code.language, starter: starterFor(q.code), checks: q.code.checks } : {}),
         })),
       })
       ai.finish()
       onClose()
       navigate(`/tests/${id}/questions`, {
-        state: { notice: `Made with Dawn · used ${formatCredits(data.charged)} credits. Check it before you publish.` },
+        state: { notice: `Made with Dawn · used ${formatCredits(data.charged)} credits. ${left ? `${left} code question${left === 1 ? ' was' : 's were'} left out: the sample answer couldn’t be shown to pass. ` : ''}Check it before you publish.` },
       })
     } catch {
       ai.finish()
@@ -124,7 +138,7 @@ export default function CreateTestDialog({ open, onClose, initialMode = 'describ
       }}
       middle={
         ai.running ? (
-          <Progress progress={ai.progress} elapsed={ai.elapsed} doing="Saving your test…" />
+          <Progress progress={ai.progress} elapsed={ai.elapsed} doing={trying ? 'Trying the sample answers…' : 'Saving your test…'} />
         ) : mode === 'notes' ? (
           <div className="dawn-doc">
             {reading ? (

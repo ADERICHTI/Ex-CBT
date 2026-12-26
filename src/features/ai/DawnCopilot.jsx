@@ -6,6 +6,7 @@ import { db } from '../../lib/firebase.js'
 import { useAuth } from '../auth/useAuth.js'
 import { formatCredits, typicalCharge } from '../credits/pricing.js'
 import { useWallet } from '../credits/walletContext.js'
+import { callRunCode } from '../../services/firestore.js'
 import { useTestEditor } from '../test/testContext.js'
 import { AI_FEATURES, holdRange } from './catalog.js'
 import { dawnGreeting } from './dawn.js'
@@ -32,7 +33,7 @@ export default function DawnCopilot() {
   const ai = useAiRun()
   const chatPath = `tests/${test.id}/dawnChats/${user.uid}`
   const locked = (test.status ?? 'draft') === 'open'
-  const ctx = { testId: test.id, view: pathname.split('/').pop(), billing }
+  const ctx = { testId: test.id, view: pathname.split('/').pop(), billing, runCode: callRunCode }
 
   const { engine, state } = useDawnEngine(chatPath, {
     adapter: hypercbtAdapter,

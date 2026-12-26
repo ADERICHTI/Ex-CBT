@@ -226,7 +226,7 @@ export default function ResultsTab() {
         stats && !stats.count ? (
           <p className="take-muted">The summary shows once the first result is marked.</p>
         ) : stats ? (
-          <ResultsSummary stats={stats} difficulty={difficulty} onAnalyse={readOnly || hasCode ? null : () => setAnalysing(true)} />
+          <ResultsSummary stats={stats} difficulty={difficulty} onAnalyse={readOnly ? null : () => setAnalysing(true)} />
         ) : (
           <Spinner fill="box" label="Working out the summary" />
         )
