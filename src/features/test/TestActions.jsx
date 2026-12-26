@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, Copy, Download, Eye, FileJson, Keyboard, Link2, MoreVertical, Palette, Printer, QrCode as QrCodeIcon, Redo2, RotateCcw, Send, Square, Trash2, Undo2, UserPlus } from 'lucide-react'
 import ConfirmModal from '../../lib/ConfirmModal.jsx'
+import { isCode } from '../../lib/code.js'
 import ShareDialog from './ShareDialog.jsx'
 import ThemePanel from './ThemePanel.jsx'
 import DawnOrb from '../ai/DawnOrb.jsx'
@@ -144,14 +145,16 @@ export default function TestActions() {
   }
 
   function download(kind) {
-    const rows = draft.questions.map((q) => ({
+    // These files hold multiple choice only; "Download .hypercbt" keeps code questions.
+    const left = draft.questions.filter(isCode).length
+    const rows = draft.questions.filter((q) => !isCode(q)).map((q) => ({
       question: q.question,
       options: q.options,
       answer: q.correct != null ? (q.options[q.correct] ?? '') : '',
     }))
     if (kind === 'csv') downloadCsv(`${fileBase(draft.displayName)}.csv`, questionsToCsv(rows))
     else downloadJson(`${fileBase(draft.displayName)}.json`, rows)
-    showToast('Saved to your downloads')
+    showToast(left ? `Saved, without ${left} code question${left === 1 ? '' : 's'} - use the HyperCBT file to keep those` : 'Saved to your downloads')
   }
 
   async function onConfirm() {

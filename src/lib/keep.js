@@ -10,6 +10,8 @@
 //   link      { url }
 //   question  { question, options, correct, explanation, difficulty } — HyperCBT
 
+import { LANGUAGES, codeFields, isCode } from './code.js'
+
 export const APP = 'hypercbt'
 
 export const KEEP_KINDS = {
@@ -49,7 +51,7 @@ export function keepText(text) {
 // correct answer, explanation and difficulty.
 export function keepQuestion(q) {
   const { question = '', options = [], correct = null, explanation = '', difficulty = '' } = q
-  return makeKeep('question', { question, options, correct, explanation, difficulty }, question.trim() || 'Untitled question')
+  return makeKeep('question', { question, options, correct, explanation, difficulty, ...(isCode(q) ? codeFields(q) : {}) }, question.trim() || 'Untitled question')
 }
 
 const LETTERS = 'ABCDEFGH'
@@ -60,6 +62,7 @@ export function keepSummary(item) {
   if (!data) return ''
   if (item.kind === 'text') return data.text.length > 80 ? `${data.text.slice(0, 80)}…` : data.text
   if (item.kind === 'link') return data.url
+  if (item.kind === 'question' && isCode(data)) return `Code · ${LANGUAGES[data.language]}${data.difficulty ? ` · ${data.difficulty}` : ''}`
   if (item.kind === 'question') {
     const n = data.options?.length ?? 0
     const answer = data.correct != null && data.correct < n ? ` · answer ${LETTERS[data.correct]}` : ' · no answer marked'

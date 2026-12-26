@@ -9,6 +9,9 @@ const norm = (s) => (typeof s === 'string' ? s.trim().toLowerCase().replace(/\s+
 const filled = (q) => (q.options ?? []).filter((o) => norm(o))
 const named = (q) => `“${q.question.trim()}”`
 
+// Code questions have checks instead of options.
+const choice = ({ q }) => q.type !== 'code'
+
 export function dawnHints(draft) {
   if (!draft) return []
   const hints = []
@@ -16,7 +19,7 @@ export function dawnHints(draft) {
   const numbered = (draft.questions ?? []).map((q, i) => ({ q, n: i + 1 })).filter(({ q }) => q.question?.trim())
 
   // Fewer than two answer options.
-  for (const { q, n } of numbered) {
+  for (const { q, n } of numbered.filter(choice)) {
     if (filled(q).length >= 2) continue
     hints.push({
       id: `no-options:${q.id}`,

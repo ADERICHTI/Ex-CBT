@@ -4,6 +4,7 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { defineBoolean } from 'firebase-functions/params';
 import { setGlobalOptions } from 'firebase-functions/v2';
+import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { onCall as onCallBase, HttpsError } from 'firebase-functions/v2/https';
 
 const app = initializeApp();
@@ -34,6 +35,7 @@ function requireVerifiedMaker(request) {
   }
 }
 
+import { cleanSource, isCode, markOf, roundMark, runChecks } from './code.js';
 import { SMTP_PASS, appBase, emailHtml, sendMail } from './mail.js';
 
 // Function names are shared by every app in the quality-toolsx project
@@ -150,24 +152,51 @@ export const submitTest = onCall(async (request) => {
   const submissionRef = db.doc(`tests/${testId}/submissions/${attemptId}`);
   const answerKeyRef = db.doc(`tests/${testId}/answerKey/data`);
 
-  const [submissionSnap, answerKeySnap] = await Promise.all([submissionRef.get(), answerKeyRef.get()]);
+  const testRef = db.doc(`tests/${testId}`);
+  const [submissionSnap, answerKeySnap, testSnap] = await Promise.all([submissionRef.get(), answerKeyRef.get(), testRef.get()]);
 
   if (!submissionSnap.exists) throw new HttpsError('not-found', 'No such attempt.');
   const submission = submissionSnap.data();
   if (submission.userEmail !== email) throw new HttpsError('permission-denied', 'Not your attempt.');
   if (submission.testTaken) throw new HttpsError('failed-precondition', 'Already submitted.');
 
-  const correctAnswers = answerKeySnap.exists ? answerKeySnap.data().answers ?? [] : [];
+  const key = answerKeySnap.data() ?? {};
+  const correctAnswers = key.answers ?? [];
   const score = gradeAnswers(answers, correctAnswers);
 
+  // Code answers are saved now and marked in the background (markTestCode),
+  // one job per question with its own copy of the checks: the answers are
+  // safe even if the runner is busy, and later edits can't mix them up.
   const batch = db.batch();
+  const codeResults = {};
+  let codeLeft = 0;
+  (testSnap.data()?.questions ?? []).forEach((q, i) => {
+    if (!isCode(q)) return;
+    const checks = key.code?.[i]?.checks ?? [];
+    answers[i] = cleanSource(q, answers[i]);
+    if (answers[i] === null || !checks.length) {
+      codeResults[i] = { passed: 0, total: checks.length, points: 0, status: 'blank' };
+      return;
+    }
+    codeLeft++;
+    batch.set(testRef.collection('marking').doc(`${attemptId}__${i}`), {
+      attemptId,
+      index: i,
+      language: q.language,
+      source: answers[i],
+      checks,
+      at: Date.now(),
+    });
+  });
+
   batch.update(submissionRef, {
     testTaken: true,
     submittedAt: FieldValue.serverTimestamp(),
     answers,
     score,
+    ...(codeLeft || Object.keys(codeResults).length ? { codeResults, codeLeft, marking: codeLeft ? 'pending' : null } : {}),
   });
-  batch.update(db.doc(`tests/${testId}`), {
+  batch.update(testRef, {
     submissionCount: FieldValue.increment(1),
     lastSubmissionAt: FieldValue.serverTimestamp(),
   });
@@ -176,6 +205,119 @@ export const submitTest = onCall(async (request) => {
 
   return { score, total: correctAnswers.length };
 });
+
+// ── Code questions ──────────────────────────────────────────
+// Marks one code answer (a tests/{testId}/marking doc, server only). A
+// failure to reach the runner is retried, for up to an hour; after that
+// the result says 'stuck' and the teacher can press Mark again.
+const GIVE_UP_MS = 60 * 60_000;
+export const markTestCode = onDocumentWritten(
+  { document: 'tests/{testId}/marking/{jobId}', database: 'hypercbt', retry: true, timeoutSeconds: 180, maxInstances: 5, concurrency: 4 },
+  async (event) => {
+    const snap = event.data?.after;
+    if (!snap?.exists) return; // the job was finished or removed
+    const job = snap.data();
+    const submissionRef = db.doc(`tests/${event.params.testId}/submissions/${job.attemptId}`);
+
+    let mark;
+    try {
+      mark = markOf((await runChecks(job, job.source, job.checks)).runs);
+    } catch (err) {
+      logger.error('Marking failed', { testId: event.params.testId, err: err.message });
+      if (Date.now() - job.at < GIVE_UP_MS) throw err;
+      await submissionRef.update({ marking: 'stuck' }).catch(() => {});
+      return;
+    }
+
+    await db.runTransaction(async (tx) => {
+      const [jobNow, submission] = await tx.getAll(snap.ref, submissionRef);
+      if (!jobNow.exists) return; // already marked (events can arrive twice)
+      tx.delete(snap.ref);
+      if (!submission.exists) return; // the result was deleted meanwhile
+      const s = submission.data();
+      const codeLeft = Math.max(0, (s.codeLeft ?? 1) - 1);
+      tx.update(submissionRef, {
+        [`codeResults.${job.index}`]: mark,
+        score: roundMark((s.score ?? 0) + mark.points),
+        codeLeft,
+        ...(codeLeft ? {} : { marking: null }),
+      });
+    });
+  },
+);
+
+// Mark again: restarts marking that got stuck. Owner and editors.
+export const remarkTestCode = onCall(async (request) => {
+  requireVerifiedMaker(request);
+  const { testId } = request.data ?? {};
+  const { ref } = await editableTest(testId, request);
+  const jobs = (await ref.collection('marking').get()).docs;
+  const attempts = [...new Set(jobs.map((j) => j.data().attemptId))];
+  const writer = db.bulkWriter();
+  writer.onWriteError((err) => err.failedAttempts < 3);
+  for (const id of attempts) writer.update(ref.collection('submissions').doc(id), { marking: 'pending' }).catch(() => {});
+  for (const j of jobs) writer.update(j.ref, { at: Date.now() }).catch(() => {}); // finished meanwhile
+  await writer.close();
+  return { restarted: attempts.length };
+});
+
+const CUT = 4000;
+const cut = (s) => (s.length > CUT ? `${s.slice(0, CUT)}\n…` : s);
+
+// The Run button. A candidate mid-attempt runs the visible examples, or
+// their own input; hidden checks never run here. `all: true` (preview, for
+// people the test is shared with) marks against every check.
+export const runTestCode = onCall(
+  async (request) => {
+    const email = request.auth?.token?.email;
+    if (!email) throw new HttpsError('unauthenticated', 'Sign in required.');
+    const { testId, attemptId, index, source: raw, input, all = false } = request.data ?? {};
+    if (typeof testId !== 'string' || !testId || !Number.isInteger(index)) throw new HttpsError('invalid-argument', 'No question.');
+
+    let test;
+    if (typeof attemptId === 'string' && attemptId) {
+      const attempt = (await db.doc(`tests/${testId}/submissions/${attemptId}`).get()).data();
+      if (attempt?.userEmail !== email) throw new HttpsError('permission-denied', 'Not your attempt.');
+      if (attempt.testTaken) throw new HttpsError('failed-precondition', 'Already submitted.');
+      test = (await db.doc(`tests/${testId}`).get()).data();
+    } else {
+      requireVerifiedMaker(request);
+      ({ test } = await editableTest(testId, request, { viewers: true }));
+    }
+    const q = test?.questions?.[index];
+    if (!isCode(q)) throw new HttpsError('not-found', 'That isn’t a code question.');
+    const source = cleanSource(q, raw);
+    if (source === null) throw new HttpsError('invalid-argument', 'Write some code first.');
+    if (!(await allow(`run:${request.auth.uid}`, 20, 60_000))) {
+      throw new HttpsError('resource-exhausted', 'That’s a lot of runs. Wait a minute, then run it again.');
+    }
+
+    const marking = all === true && !attemptId;
+    const own = !marking && typeof input === 'string' && q.language !== 'web';
+    const checks = marking
+      ? ((await db.doc(`tests/${testId}/answerKey/data`).get()).data()?.code?.[index]?.checks ?? [])
+      : own
+        ? [{ input: input.slice(0, 10_000), output: '' }]
+        : (q.samples ?? []);
+    if (!checks.length && q.language === 'web') return { compile: null, runs: [], mark: markOf([]) };
+
+    let result;
+    try {
+      // No examples: still run it once, so they can see it work.
+      result = await runChecks(q, source, checks.length ? checks : [{ input: '', output: '' }]);
+    } catch (err) {
+      logger.error('Run failed', { testId, err: err.message });
+      throw new HttpsError('unavailable', 'The code runner is busy. Your code is safe here - try again in a moment.');
+    }
+    const compared = checks.length > 0 && !own;
+    return {
+      compile: result.compile && { ...result.compile, stderr: cut(result.compile.stderr) },
+      runs: result.runs.map((r) => ({ ...r, pass: compared ? r.pass : null, actual: cut(r.actual), stderr: cut(r.stderr) })),
+      ...(marking ? { mark: markOf(checks.length ? result.runs : []) } : {}),
+    };
+  },
+  { timeoutSeconds: 150 },
+);
 
 export const deleteSubmission = onCall(async (request) => {
   const email = request.auth?.token?.email;
@@ -201,6 +343,9 @@ export const deleteSubmission = onCall(async (request) => {
 
   const batch = db.batch();
   batch.delete(submissionRef);
+  // Code still waiting to be marked must not count towards a retake.
+  const jobs = await testRef.collection('marking').where('attemptId', '==', attemptId).get();
+  jobs.docs.forEach((j) => batch.delete(j.ref));
   if (submission.testTaken === true) {
     batch.update(testRef, { submissionCount: FieldValue.increment(-1) });
     if (submission.userEmail) {
@@ -534,7 +679,8 @@ export const releaseTestScores = onCall(
     const snaps = Array.isArray(attemptIds)
       ? await Promise.all(attemptIds.filter((id) => typeof id === 'string' && id).slice(0, 500).map((id) => subs.doc(id).get()))
       : (await subs.where('testTaken', '==', true).get()).docs;
-    const done = snaps.filter((s) => s.exists && s.data().testTaken);
+    // Code still being marked waits: its score isn't final.
+    const done = snaps.filter((s) => s.exists && s.data().testTaken && !(release && s.data().marking));
 
     const total = (test.questions ?? []).length;
     const review = (test.questions ?? []).map((_, i) => ({

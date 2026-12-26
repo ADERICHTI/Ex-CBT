@@ -184,10 +184,15 @@ function QuestionStats({ q, count, groups }) {
         <span className="q-num">{q.n}</span>
         <p className="q-stats-text">{q.question}</p>
         <span className="q-stats-rate">
-          <strong>{pct(q.correctRate)}</strong> right
+          <strong>{pct(q.correctRate)}</strong> {q.code ? 'average mark' : 'right'}
         </span>
       </header>
 
+      {q.code && (
+        <p className="take-muted">
+          {q.code.full} passed every check · {q.code.part} got part marks · {q.code.none} got no marks
+        </p>
+      )}
       <ul className="opt-bars">
         {q.options.map((o, i) => (
           <li key={i} className={o.correct ? 'is-correct' : ''}>
@@ -208,7 +213,7 @@ function QuestionStats({ q, count, groups }) {
 
       <footer className="q-stats-foot">
         {q.noAnswer > 0 && <span className="take-muted">{q.noAnswer} left it blank</span>}
-        {groups && (
+        {groups && q.strongRate != null && (
           <span className="take-muted">
             Top group {pct(q.strongRate)} right · bottom group {pct(q.weakRate)}
           </span>

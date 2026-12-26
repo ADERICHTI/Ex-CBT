@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, EyeOff, Search, Send, Trash2 } from 'lucide-react'
+import { Code, Download, EyeOff, RefreshCw, Search, Send, Trash2 } from 'lucide-react'
 import ConfirmModal from '../../lib/ConfirmModal.jsx'
 import Spinner from '../../lib/Spinner.jsx'
 import { useToast } from '../../lib/useToast.jsx'
 import { downloadCsv, submissionsToCsv } from '../../services/csv.js'
-import { testStats } from '../../lib/resultStats.js'
-import { callReleaseScores, deleteSubmission, getAnswerKey, watchSubmissions } from '../../services/firestore.js'
+import { isCode } from '../../lib/code.js'
+import { statsWithCode } from '../../lib/codeStats.js'
+import { callReleaseScores, callRemarkCode, deleteSubmission, getAnswerKey, watchSubmissions } from '../../services/firestore.js'
 import AnalyseResultsDialog from '../ai/AnalyseResultsDialog.jsx'
 import { useAuth } from '../auth/useAuth.js'
+import CodeAnswersDialog from './CodeAnswersDialog.jsx'
 import ResultsSummary from './ResultsSummary.jsx'
 import { useTestEditor } from './testContext.js'
 
@@ -34,7 +36,10 @@ export default function ResultsTab() {
   const [releaseBusy, setReleaseBusy] = useState(false)
   const [answers, setAnswers] = useState(null) // the answer key's correct options
   const [difficulty, setDifficulty] = useState(null) // the answer key's question difficulty list
+  const [reading, setReading] = useState(null) // the attempt whose code is open
+  const [remarking, setRemarking] = useState(false)
   const total = test.questions?.length ?? 0
+  const hasCode = (test.questions ?? []).some(isCode)
 
   useEffect(() => {
     let cancelled = false
@@ -84,7 +89,7 @@ export default function ResultsTab() {
   }, [subs, search])
 
   const stats = useMemo(
-    () => (subs?.length && answers ? testStats(test.questions ?? [], answers, subs) : null),
+    () => (subs?.length && answers ? statsWithCode(test.questions ?? [], answers, subs) : null),
     [subs, answers, test.questions],
   )
 
@@ -95,9 +100,9 @@ export default function ResultsTab() {
       email: s.userEmail,
       // false = signed in with an email nobody proved; blank for older results.
       emailVerified: s.emailVerified ?? '',
-      score: s.score ?? 0,
+      score: s.marking ? '' : (s.score ?? 0), // blank while code is being marked
       outOf: total,
-      percent: pct(s.score ?? 0, total),
+      percent: s.marking ? '' : pct(s.score ?? 0, total),
       startedAt: toDate(s.startedAt)?.toISOString() ?? '',
       submittedAt: toDate(s.submittedAt)?.toISOString() ?? '',
     }))
@@ -108,7 +113,21 @@ export default function ResultsTab() {
   // Release scores: candidates see their result, the right answers and the
   // explanations (functions → releaseTestScores). Results that come in later
   // wait until the teacher releases them too.
-  const unreleased = (subs ?? []).filter((s) => !s.released)
+  // Code is marked in the background; those wait until their score is final.
+  const marking = (subs ?? []).filter((s) => s.marking)
+  const stuck = marking.some((s) => s.marking === 'stuck')
+  const unreleased = (subs ?? []).filter((s) => !s.released && !s.marking)
+  async function markAgain() {
+    setRemarking(true)
+    try {
+      await callRemarkCode({ testId: test.id })
+      showToast('Marking again')
+    } catch (err) {
+      showToast(err.message || 'Couldn’t do that. Please try again.')
+    } finally {
+      setRemarking(false)
+    }
+  }
   async function confirmRelease() {
     setReleaseBusy(true)
     try {
@@ -160,6 +179,21 @@ export default function ResultsTab() {
 
   return (
     <div className="tab-stack">
+      {marking.length > 0 && (
+        <div className="results-release" role="status">
+          <p className="take-muted">
+            {stuck
+              ? 'Some code couldn’t be marked. The answers are safe.'
+              : `Marking code for ${marking.length} ${marking.length === 1 ? 'candidate' : 'candidates'}. Scores update here by themselves.`}
+          </p>
+          {stuck && !readOnly && (
+            <button type="button" className="btn btn-outline btn-sm" onClick={markAgain} disabled={remarking}>
+              <RefreshCw size={15} /> Mark again
+            </button>
+          )}
+        </div>
+      )}
+      {marking.length < subs.length && (
       <div className="results-release">
         <p className="take-muted">
           {unreleased.length === 0
@@ -178,6 +212,7 @@ export default function ResultsTab() {
           </button>
         )}
       </div>
+      )}
       <div className="segmented results-switch" role="tablist" aria-label="Results view">
         <button type="button" role="tab" aria-selected={view === 'summary'} className={view === 'summary' ? 'active' : ''} onClick={() => setView('summary')}>
           Summary
@@ -188,8 +223,10 @@ export default function ResultsTab() {
       </div>
 
       {view === 'summary' ? (
-        stats ? (
-          <ResultsSummary stats={stats} difficulty={difficulty} onAnalyse={readOnly ? null : () => setAnalysing(true)} />
+        stats && !stats.count ? (
+          <p className="take-muted">The summary shows once the first result is marked.</p>
+        ) : stats ? (
+          <ResultsSummary stats={stats} difficulty={difficulty} onAnalyse={readOnly || hasCode ? null : () => setAnalysing(true)} />
         ) : (
           <Spinner fill="box" label="Working out the summary" />
         )
@@ -214,12 +251,17 @@ export default function ResultsTab() {
         {visible.length === 0 ? (
           <p className="take-muted">No results match “{search.trim()}”.</p>
         ) : (
-          <div className="grid-table results-table" role="table" aria-label="Results">
+          <div className={`grid-table results-table${hasCode ? ' has-code' : ''}`} role="table" aria-label="Results">
             <div className="grid-row grid-head" role="row">
               <span role="columnheader">Candidate</span>
               <span role="columnheader">Student ID</span>
               <span role="columnheader">Score</span>
               <span role="columnheader">Submitted</span>
+              {hasCode && (
+                <span role="columnheader" className="sr-only">
+                  Code
+                </span>
+              )}
               <span role="columnheader" className="sr-only">
                 Delete
               </span>
@@ -239,11 +281,24 @@ export default function ResultsTab() {
                 </span>
                 <span role="cell">{s.studentId}</span>
                 <span role="cell" className="results-score">
-                  {s.score ?? 0}/{total} <small>{pct(s.score ?? 0, total)}%</small>
+                  {s.marking ? (
+                    <small>{s.marking === 'stuck' ? 'Not marked' : 'Marking…'}</small>
+                  ) : (
+                    <>
+                      {s.score ?? 0}/{total} <small>{pct(s.score ?? 0, total)}%</small>
+                    </>
+                  )}
                 </span>
                 <span role="cell" className="take-muted">
                   {toDate(s.submittedAt) ? when.format(toDate(s.submittedAt)) : '-'}
                 </span>
+                {hasCode && (
+                  <span role="cell">
+                    <button type="button" className="icon-btn" onClick={() => setReading(s)} aria-label={`See ${s.name}’s code`} title="See their code">
+                      <Code size={16} />
+                    </button>
+                  </span>
+                )}
                 <span role="cell">
                   {!readOnly && (
                     <button
@@ -263,6 +318,8 @@ export default function ResultsTab() {
         )}
       </section>
       )}
+
+      <CodeAnswersDialog submission={reading} questions={test.questions ?? []} onClose={() => setReading(null)} />
 
       <AnalyseResultsDialog
         open={analysing}

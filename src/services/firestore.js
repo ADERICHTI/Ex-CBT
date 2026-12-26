@@ -12,16 +12,19 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { httpsCallable } from 'firebase/functions'
+import { codeFields, codeProblems, isCode } from '../lib/code.js'
 import { db, functions } from '../lib/firebase.js'
 
 // ── Data model ────────────────────────────────────────────────
 // tests/{testId}                  public test: title, time, questions
 //   { displayName, minutes, status: 'draft'|'open'|'closed', strictMode,
 //     restrictAccess, questions: [{ id, question, options[] }],
+//     (code questions add type: 'code', language, starter, samples[])
 //     createdBy, createdAt, updatedAt, updatedBy, submissionCount }
 // tests/{testId}/answerKey/data   owner-only: { answers[] } (option text),
 //                                 explanations[] and difficulty[] - all
-//                                 index-aligned with questions
+//                                 index-aligned with questions; code[] is
+//                                 { checks[] } for code questions, else null
 // tests/{testId}/roster/data      owner-only: { allowedUsers[{ name, studentId }] }
 // tests/{testId}/submissions/{id} one per candidate (written by functions)
 // users/{email}                   profile + testsTaken (functions only)
@@ -63,18 +66,25 @@ export const DIFFICULTIES = ['easy', 'medium', 'hard']
 // owner-only answer key (answers, explanations, difficulty).
 export function splitQuestions(questions) {
   return {
-    publicQuestions: questions.map(({ id, question, options }) => ({ id, question, options })),
+    publicQuestions: questions.map((q) => {
+      const { id, question, options } = q
+      if (!isCode(q)) return { id, question, options }
+      const { checks, ...code } = codeFields(q)
+      // Only the checks the teacher shows; the rest stay in the key.
+      return { id, question, options: [], ...code, samples: checks.filter((c) => c.shown) }
+    }),
     key: {
       answers: questions.map((q) => (q.correct != null ? (q.options[q.correct] ?? '') : '')),
       explanations: questions.map((q) => q.explanation ?? ''),
       difficulty: questions.map((q) => (DIFFICULTIES.includes(q.difficulty) ? q.difficulty : '')),
+      ...(questions.some(isCode) ? { code: questions.map((q) => (isCode(q) ? { checks: codeFields(q).checks } : null)) } : {}),
     },
   }
 }
 
 // The reverse: public questions + answer key → editor questions.
 export function joinQuestions(questions = [], key = {}) {
-  const { answers = [], explanations = [], difficulty = [] } = key
+  const { answers = [], explanations = [], difficulty = [], code = [] } = key
   return questions.map((q, i) => {
     const answer = String(answers[i] ?? '').trim().toLowerCase()
     const correct = answer ? q.options.findIndex((o) => o.trim().toLowerCase() === answer) : -1
@@ -85,6 +95,7 @@ export function joinQuestions(questions = [], key = {}) {
       correct: correct >= 0 ? correct : null,
       explanation: explanations[i] ?? '',
       difficulty: DIFFICULTIES.includes(difficulty[i]) ? difficulty[i] : '',
+      ...(isCode(q) ? codeFields({ ...q, checks: code[i]?.checks ?? q.samples }) : {}),
     }
   })
 }
@@ -97,6 +108,10 @@ export function testProblems(draft) {
     const n = i + 1
     const options = q.options.filter((o) => o.trim())
     if (!q.question.trim()) problems.push(`Question ${n} has no text.`)
+    if (isCode(q)) {
+      problems.push(...codeProblems(q, n))
+      return
+    }
     if (options.length < 2) problems.push(`Question ${n} needs at least 2 answer options.`)
     if (q.correct == null || !q.options[q.correct]?.trim()) problems.push(`Question ${n} has no correct answer marked.`)
   })
@@ -279,6 +294,11 @@ export async function submitTestAttempt({ testId, attemptId, answers }) {
   const { data } = await submitTestCallable({ testId, attemptId, answers })
   return data // { score, total }
 }
+
+// Code questions: the Run button (and preview's marking), and restarting
+// marking that got stuck. A run can wait for the runner to start.
+export const callRunCode = httpsCallable(functions, 'runTestCode', { timeout: 155_000 })
+export const callRemarkCode = httpsCallable(functions, 'remarkTestCode')
 
 const deleteSubmissionCallable = httpsCallable(functions, 'deleteSubmission')
 export async function deleteSubmission(testId, attemptId) {

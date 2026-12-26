@@ -4,6 +4,7 @@ import { formatCredits } from '../credits/pricing.js'
 import { useWallet } from '../credits/walletContext.js'
 import { useTestEditor } from '../test/testContext.js'
 import { BASE } from '../../lib/site.js'
+import { isCode } from '../../lib/code.js'
 import { CREDITS_URL } from '../credits/BalanceChip.jsx'
 import { AI_FEATURES, holdRange } from './catalog.js'
 import DawnTask from './DawnTask.jsx'
@@ -70,7 +71,9 @@ export default function ReviewDialog({ open, onClose }) {
     const data = await ai.run(FEATURE, tier, { testId: test.id, focus }, { needed: range.min, spendable })
     if (!data) return
     ai.finish()
-    setReport({ ...data.result, charged: data.charged })
+    // Dawn reviews multiple choice; its ideas for options don't fit code questions.
+    const fits = (s) => !isCode(byId.get(s.questionId)?.q) || (s.options == null && s.answerIndex == null)
+    setReport({ ...data.result, suggestions: (data.result.suggestions ?? []).filter(fits), charged: data.charged })
   }
 
   function apply(index, s) {

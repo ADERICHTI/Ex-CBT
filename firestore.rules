@@ -163,6 +163,12 @@ service cloud.firestore {
           && request.resource.data.dismissed.size() <= 100;
       }
 
+      // tests/{testId}/marking/{id} - code answers waiting to be marked, with
+      // the hidden checks. Server only.
+      match /marking/{doc} {
+        allow read, write: if false;
+      }
+
       // tests/{testId}/sharing/data - pending invites (emails). Server only.
       match /sharing/{doc} {
         allow read, write: if false;

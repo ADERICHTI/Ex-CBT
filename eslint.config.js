@@ -20,7 +20,7 @@ export default defineConfig([
   },
   {
     // Cloud Functions run on Node, not in the browser.
-    files: ['functions/**/*.js'],
+    files: ['functions/**/*.js', 'runner/**/*.js'],
     languageOptions: { globals: globals.node },
   },
 ])

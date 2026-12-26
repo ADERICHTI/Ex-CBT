@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Download, FileJson } from 'lucide-react'
+import { codeFields, isCode } from '../../lib/code.js'
 import QtWindow, { QtActions } from '../../lib/QtWindow.jsx'
 import { downloadJson } from '../../services/csv.js'
 import { getRoster } from '../../services/firestore.js'
@@ -23,6 +24,7 @@ export default function DownloadHypercbtDialog({ open, onClose, test, draft, onT
           correct: q.correct ?? null,
           explanation: q.explanation ?? '',
           difficulty: q.difficulty ?? '',
+          ...(isCode(q) ? codeFields(q) : {}),
         })),
       }
 

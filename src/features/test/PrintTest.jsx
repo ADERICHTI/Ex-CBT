@@ -1,3 +1,4 @@
+import { LANGUAGES, describeCheck, isCode, isWeb } from '../../lib/code.js'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Printer } from 'lucide-react'
@@ -5,6 +6,21 @@ import Spinner from '../../lib/Spinner.jsx'
 import { canViewTest, getAnswerKey, getTest, joinQuestions } from '../../services/firestore.js'
 import { useAuth } from '../auth/useAuth.js'
 import './print.css'
+
+// A code question on paper: its language, the examples (every check on the
+// answer sheet) and room to write.
+function PrintCode({ q, withAnswers }) {
+  const checks = withAnswers ? q.checks : q.checks.filter((c) => c.shown)
+  return (
+    <div className="print-code">
+      <p>Write this in {LANGUAGES[q.language]}.</p>
+      {checks.map((c, i) => (
+        <p key={i}>{isWeb(q) ? describeCheck(c) : `Input: ${c.input || '(none)'} → prints: ${c.output}`}</p>
+      ))}
+      {!withAnswers && <div className="print-code-space" />}
+    </div>
+  )
+}
 
 export default function PrintTest() {
   const { testId } = useParams()
@@ -156,6 +172,7 @@ export default function PrintTest() {
                   <span className="print-q-body">{q.question}</span>
                 </div>
 
+                {isCode(q) && <PrintCode q={q} withAnswers={version === 'answers'} />}
                 <div className="print-options">
                   {q.options.map((opt, optIndex) => {
                     const letter = String.fromCharCode(65 + optIndex)

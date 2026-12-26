@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Clock, LayoutGrid, LogOut, Send, TriangleAlert, X } from 'lucide-react';
 import { useTestSession } from '../../hooks/useTestSession';
-import { getAnswerKey, getSubmission, getTest, submitTestAttempt } from '../../services/firestore';
+import { callRunCode, getAnswerKey, getSubmission, getTest, submitTestAttempt } from '../../services/firestore';
 import Spinner from '../../lib/Spinner.jsx';
 import ConfirmModal from '../../lib/ConfirmModal.jsx';
 import QtWindow from '../../lib/QtWindow.jsx';
 import LogoMark from '../../lib/LogoMark.jsx';
 import { useToast } from '../../lib/useToast.jsx';
 import { useTestTheme } from '../../lib/useTestTheme.js';
+import { isAnswered, isCode } from '../../lib/code.js';
+import CodeAnswer from './CodeAnswer.jsx';
 import './take.css';
 
 // The test as a candidate sits it. With `preview` (the owner's "Preview as
@@ -170,6 +172,7 @@ export default function TestInterface({ preview = false }) {
   if (status !== 'ready') return <Spinner fill="page" label="Loading your test" />;
 
   const questions = test.questions;
+  const answered = (i) => isAnswered(questions[i], userAnswers[i]);
 
   // Grading itself happens server-side (functions/index.js submitTest) so the
   // answer key never reaches this browser - this just hands off the
@@ -180,20 +183,33 @@ export default function TestInterface({ preview = false }) {
       // Marked here, the same way the server does (case and spaces ignored).
       clearInterval(timerRef.current);
       const norm = (v) => String(v ?? '').trim().toLowerCase();
-      const rows = questions.map((q, i) => {
+      setSubmitting(true);
+      const rows = await Promise.all(questions.map(async (q, i) => {
+        if (isCode(q)) {
+          if (!answered(i)) return { q, points: 0, note: 'No answer' };
+          try {
+            const { data } = await callRunCode({ testId, index: i, source: userAnswers[i], all: true });
+            const { points, passed, total } = data.mark;
+            return { q, points, right: points === 1, note: `Passed ${passed} of ${total} checks` };
+          } catch (err) {
+            return { q, points: 0, note: `Couldn’t be marked: ${err.message}` };
+          }
+        }
         const picked = userAnswers[i] ?? null;
         const correct = answerKey[i] ?? '';
-        return { q, picked, correct, right: Boolean(picked) && norm(picked) === norm(correct) };
-      });
+        const right = Boolean(picked) && norm(picked) === norm(correct);
+        return { q, picked, correct, right, points: right ? 1 : 0 };
+      }));
+      setSubmitting(false);
       setShowModal(false);
-      setResult({ score: rows.filter((r) => r.right).length, rows });
+      setResult({ score: Math.round(rows.reduce((sum, r) => sum + r.points, 0) * 100) / 100, rows });
       return;
     }
     setSubmitting(true);
     setSubmitError('');
     clearInterval(timerRef.current);
     try {
-      const answers = questions.map((_, i) => userAnswers[i] ?? null);
+      const answers = questions.map((_, i) => (answered(i) ? userAnswers[i] : null));
       await submitTestAttempt({ testId, attemptId, answers });
       goTo('submitted', {}, { replace: true, state: { reason: 'submitted' } });
     } catch (err) {
@@ -236,9 +252,9 @@ export default function TestInterface({ preview = false }) {
                 <strong>{r.q.question}</strong>
                 <span>
                   {r.right ? '✓ ' : '✗ '}
-                  {r.picked ? `You chose “${r.picked}”` : 'No answer'}
-                  {!r.right && r.correct && ` · correct: “${r.correct}”`}
-                  {!r.correct && ' · no correct answer is marked yet'}
+                  {r.note ?? (r.picked ? `You chose “${r.picked}”` : 'No answer')}
+                  {!r.note && !r.right && r.correct && ` · correct: “${r.correct}”`}
+                  {!r.note && !r.correct && ' · no correct answer is marked yet'}
                 </span>
               </li>
             ))}
@@ -261,8 +277,8 @@ export default function TestInterface({ preview = false }) {
   }
 
   function goNext() {
-    if (userAnswers[currentIndex] === undefined) {
-      showToast('Choose an answer first, or use the question numbers to skip.');
+    if (!answered(currentIndex)) {
+      showToast(`${isCode(question) ? 'Write some code' : 'Choose an answer'} first, or use the question numbers to skip.`);
       return;
     }
     if (currentIndex < questions.length - 1) setCurrentIndex((i) => i + 1);
@@ -273,14 +289,12 @@ export default function TestInterface({ preview = false }) {
   }
 
   const question = questions[currentIndex];
-  const answeredCount = Object.keys(userAnswers).length;
+  const answeredCount = questions.filter((_, i) => answered(i)).length;
   const progressPct = Math.round((answeredCount / questions.length) * 100);
 
   const m = Math.floor(timeRemaining / 60);
   const s = timeRemaining % 60;
   const timerClass = timeRemaining <= 120 ? ' danger' : timeRemaining <= 300 ? ' warning' : '';
-
-  const answered = (i) => userAnswers[i] !== undefined;
 
   // The question numbers, coloured by state (current / answered).
   const numbers = (onPick) => (
@@ -337,6 +351,17 @@ export default function TestInterface({ preview = false }) {
           <p className="attempt-qnum">Question {currentIndex + 1}</p>
           <h1 className="attempt-qtext">{question.question}</h1>
 
+          {isCode(question) ? (
+            <CodeAnswer
+              key={currentIndex}
+              testId={testId}
+              attemptId={preview ? null : attemptId}
+              index={currentIndex}
+              question={question}
+              value={userAnswers[currentIndex]}
+              onChange={selectOption}
+            />
+          ) : (
           <div className="attempt-options" role="radiogroup" aria-label={`Question ${currentIndex + 1} answers`}>
             {question.options.map((option, i) => {
               const selected = userAnswers[currentIndex] === option;
@@ -355,6 +380,7 @@ export default function TestInterface({ preview = false }) {
               );
             })}
           </div>
+          )}
 
           {submitError && (
             <p className="form-error" role="alert">

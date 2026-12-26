@@ -6,6 +6,7 @@ import { getTest, hasUserTakenTest, watchMySubmission } from '../../services/fir
 import Spinner from '../../lib/Spinner.jsx'
 import { useTestTheme } from '../../lib/useTestTheme.js'
 import { useAuth } from '../auth/useAuth.js'
+import { isCode } from '../../lib/code.js'
 import './take.css'
 
 const norm = (v) => String(v ?? '').trim().toLowerCase()
@@ -69,6 +70,20 @@ export default function Submission() {
               const correct = mine.review[i]?.correct ?? ''
               const right = Boolean(picked) && norm(picked) === norm(correct)
               const explanation = mine.review[i]?.explanation
+              if (isCode(q)) {
+                const mark = mine.codeResults?.[i]
+                const full = mark?.status === 'passed'
+                return (
+                  <li key={q.id ?? i} className={full ? 'is-right' : 'is-wrong'}>
+                    <strong>{q.question}</strong>
+                    <span>
+                      {full ? '✓ ' : '✗ '}
+                      {!mark || mark.status === 'blank' ? 'No answer' : `Your code passed ${mark.passed} of ${mark.total} checks · ${mark.points} / 1`}
+                    </span>
+                    {explanation && <em className="result-why">{explanation}</em>}
+                  </li>
+                )
+              }
               return (
                 <li key={q.id ?? i} className={right ? 'is-right' : 'is-wrong'}>
                   <strong>{q.question}</strong>

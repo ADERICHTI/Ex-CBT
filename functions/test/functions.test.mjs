@@ -202,5 +202,96 @@ await check('deleteTest removes the test and everything under it', async () => {
   await check('the old owner can’t change access any more', () => expectError(fns.manageEditors.run(own({ action: 'setRole', uid, role: 'viewer' })), 'permission-denied'))
 }
 
+// ── Code questions (with the real runner, on this computer) ──
+{
+  const { server } = await import('../../runner/server.js')
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  const RUNNER = `http://127.0.0.1:${server.address().port}`
+  process.env.CODE_RUNNER_URL = RUNNER
+  const cid = `${id}-code`
+  const ref = db.doc(`tests/${cid}`)
+  const sub = (a) => ref.collection('submissions').doc(a)
+  const checks = [{ input: '2', output: '4', shown: true }, { input: '3', output: '9' }, { input: '4', output: '16' }, { input: '5', output: '25' }]
+  await ref.set({
+    createdBy: OWNER, displayName: 'Code', status: 'open', minutes: 5, submissionCount: 0,
+    questions: [
+      { id: 'a', question: '2 + 2?', options: ['3', '4'] },
+      { id: 'b', question: 'Square it', type: 'code', language: 'python', starter: '', options: [], samples: [checks[0]] },
+    ],
+  })
+  await ref.collection('answerKey').doc('data').set({ answers: ['4', ''], code: [null, { checks }] })
+  const start = (s) => fns.startTest.run(req(STUDENT, { testId: cid, name: 'Ada', studentId: s }))
+  const submit = (s, code) => fns.submitTest.run(req(STUDENT, { testId: cid, attemptId: s, answers: ['4', code] }))
+  const jobsOf = async (s) => (await ref.collection('marking').where('attemptId', '==', s).get()).docs
+  const mark = async (snap) => fns.markTestCode.run({ params: { testId: cid, jobId: snap.id }, data: { after: snap } })
+  const run = (data, email = STUDENT) => fns.runTestCode.run(req(email, { testId: cid, index: 1, ...data }))
+  const HALF = 'n = int(input())\nprint(n * n if n < 4 else 0)'
+
+  await start('c1')
+  await check('Run: a candidate sees only the shown example', async () => {
+    const r = await run({ attemptId: 'c1', source: HALF, all: true })
+    equal(r.runs.map((x) => [x.pass, x.actual.trim()]), [[true, '4']])
+    equal(r.mark, undefined)
+  })
+  await check('Run: a candidate’s own input', async () => {
+    const r = await run({ attemptId: 'c1', source: HALF, input: '3' })
+    equal(r.runs.map((x) => [x.pass, x.actual.trim()]), [[null, '9']])
+  })
+  await check('Run: not someone else’s attempt', () => expectError(run({ attemptId: 'c1', source: HALF }, 'x@example.com'), 'permission-denied'))
+  await check('Run: not without an attempt, unless it’s shared with you', () => expectError(run({ source: HALF }), 'not-found'))
+  await check('Preview: the owner marks against every check', async () => {
+    equal((await run({ source: HALF, all: true }, OWNER)).mark, { passed: 2, total: 4, points: 0.5, status: 'wrong' })
+  })
+  await check('submit saves the code and waits for marking', async () => {
+    await submit('c1', HALF)
+    const s = (await sub('c1').get()).data()
+    equal([s.testTaken, s.score, s.marking, s.codeLeft, s.answers[1]], [true, 1, 'pending', 1, HALF])
+  })
+  await check('Run: not after submitting', () => expectError(run({ attemptId: 'c1', source: HALF }), 'failed-precondition'))
+  await check('scores being marked aren’t released', async () => {
+    equal((await fns.releaseTestScores.run(req(OWNER, { testId: cid }))).released, 0)
+  })
+  const [job] = await jobsOf('c1')
+  await check('no runner: nothing is lost, it tries again', async () => {
+    process.env.CODE_RUNNER_URL = 'http://127.0.0.1:1'
+    let threw = false
+    await mark(job).catch(() => (threw = true))
+    process.env.CODE_RUNNER_URL = RUNNER
+    equal([threw, (await sub('c1').get()).data().marking, (await jobsOf('c1')).length], [true, 'pending', 1])
+  })
+  await check('after an hour it’s stuck, and Mark again restarts it', async () => {
+    await job.ref.update({ at: Date.now() - 2 * 3_600_000 })
+    process.env.CODE_RUNNER_URL = 'http://127.0.0.1:1'
+    await mark(await job.ref.get())
+    process.env.CODE_RUNNER_URL = RUNNER
+    equal((await sub('c1').get()).data().marking, 'stuck')
+    await expectError(fns.remarkTestCode.run(req('x@example.com', { testId: cid })), 'not-found')
+    equal(await fns.remarkTestCode.run(req(OWNER, { testId: cid })), { restarted: 1 })
+    equal((await sub('c1').get()).data().marking, 'pending')
+  })
+  await check('marking gives part marks, once, even if told twice', async () => {
+    const snap = await job.ref.get()
+    await mark(snap)
+    await mark(snap)
+    const s = (await sub('c1').get()).data()
+    equal([s.score, s.marking, s.codeLeft, s.codeResults['1'].points, s.codeResults['1'].passed], [1.5, null, 0, 0.5, 2])
+    equal((await jobsOf('c1')).length, 0)
+  })
+  await check('a blank code answer needs no marking', async () => {
+    await start('c2')
+    await submit('c2', '   ')
+    const s = (await sub('c2').get()).data()
+    equal([s.score, s.marking, s.codeResults['1'].status], [1, null, 'blank'])
+  })
+  await check('deleting a result drops its waiting code', async () => {
+    await start('c3')
+    await submit('c3', HALF)
+    await fns.deleteSubmission.run(req(OWNER, { testId: cid, attemptId: 'c3' }))
+    equal((await jobsOf('c3')).length, 0)
+  })
+  await fns.deleteTest.run(req(OWNER, { testId: cid }))
+  server.close()
+}
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)

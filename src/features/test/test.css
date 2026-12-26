@@ -509,6 +509,10 @@
   grid-template-columns: minmax(160px, 2fr) 1fr 100px minmax(140px, 1.2fr) 36px;
 }
 
+.results-table.has-code .grid-row {
+  grid-template-columns: minmax(160px, 2fr) 1fr 100px minmax(140px, 1.2fr) 36px 36px;
+}
+
 .grid-cell {
   display: flex;
   min-width: 0;

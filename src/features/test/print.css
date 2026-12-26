@@ -310,3 +310,15 @@
     color: #000000 !important;
   }
 }
+
+/* Code questions. */
+.print-code p {
+  margin: 4px 0 4px 24px;
+  white-space: pre-wrap;
+}
+
+.print-code-space {
+  height: 220px;
+  margin: 8px 0 0 24px;
+  border: 1px solid #999;
+}

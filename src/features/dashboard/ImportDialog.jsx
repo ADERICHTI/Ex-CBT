@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Download, Upload } from 'lucide-react'
+import { codeFields, isCode } from '../../lib/code.js'
 import QtWindow, { QtActions } from '../../lib/QtWindow.jsx'
 import { CSV_TEMPLATE, JSON_TEMPLATE, downloadCsv, downloadJson, parseQuestionsFile } from '../../services/csv.js'
 import { DIFFICULTIES, newQuestionId } from '../../services/firestore.js'
@@ -121,6 +122,7 @@ export default function ImportDialog({ open, onClose, onCreate, onDawn, busy }) 
           correct,
           explanation: text(q?.explanation),
           difficulty: DIFFICULTIES.includes(q?.difficulty) ? q.difficulty : '',
+          ...(isCode(q) ? { ...codeFields(q), options: [], correct: null } : {}),
         }
       })
       const roster = Array.isArray(file.data.roster)

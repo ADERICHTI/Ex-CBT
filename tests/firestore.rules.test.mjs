@@ -163,6 +163,12 @@ await check('a Dawn conversation holds only its own fields', assertFails(setDoc(
 await check('a Dawn conversation keeps at most 80 messages', assertFails(setDoc(doc(editorCtx, 'tests/s1/dawnChats/editor-uid'), { ...chat, messages: Array(81).fill({ role: 'owner', text: 'x' }) })))
 await check('editor deletes their own Dawn conversation', assertSucceeds(deleteDoc(doc(editorCtx, 'tests/s1/dawnChats/editor-uid'))))
 
+// ── Code waiting to be marked (holds the hidden checks) ──
+await seed((d) => setDoc(doc(d, 'tests/s1/marking/a__0'), { attemptId: 'a', checks: [] }))
+await check('nobody reads the marking queue, not even the owner', assertFails(getDoc(doc(owner, 'tests/s1/marking/a__0'))))
+await check('candidate can’t read the marking queue', assertFails(getDoc(doc(student, 'tests/s1/marking/a__0'))))
+await check('editor can’t write to the marking queue', assertFails(setDoc(doc(editorCtx, 'tests/s1/marking/b__0'), { attemptId: 'b' })))
+
 await check('owner deletes the test doc', assertSucceeds(deleteDoc(doc(owner, 'tests/t1'))))
 
 console.log(`\n${passed} passed, ${failed} failed`)

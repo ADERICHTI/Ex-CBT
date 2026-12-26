@@ -1,0 +1,9 @@
+{
+  "name": "hypercbt-runner",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "dependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}

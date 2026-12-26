@@ -33,6 +33,11 @@ export function applyTestOps(draft, { ops = [], title, minutes } = {}, newId = f
       const old = items[i]
       const next = { ...old }
       if (has(op.question)) next.question = String(op.question).trim().slice(0, 1000)
+      // Dawn writes multiple choice only: a code question keeps its checks.
+      if (old.type === 'code' && (has(op.options) || has(op.answer))) {
+        skip(op, 'code questions have checks instead of options')
+        continue
+      }
       if (has(op.options)) {
         const options = cleanOptions(op.options)
         if (options.length >= 2) {

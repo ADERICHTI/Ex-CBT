@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Bookmark, ChevronDown, CircleCheck, CopyPlus, FileInput, Lock, MessageSquareText, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bookmark, ChevronDown, CircleCheck, Code, CopyPlus, FileInput, Lock, MessageSquareText, Plus, Trash2, X } from 'lucide-react'
 import ConfirmModal from '../../lib/ConfirmModal.jsx'
 import MenuButton from '../../lib/MenuButton.jsx'
+import { blankCode, isCode } from '../../lib/code.js'
 import { useToast } from '../../lib/useToast.jsx'
 import { parseQuestionsFile } from '../../services/csv.js'
 import { DIFFICULTIES, newQuestionId } from '../../services/firestore.js'
@@ -9,6 +10,7 @@ import ReviewDialog from '../ai/ReviewDialog.jsx'
 import DawnOrb from '../ai/DawnOrb.jsx'
 import { keepQuestion, textAsQuestion } from '../../lib/keep.js'
 import { useKeep, useKeepTargets } from '../keep/keepContext.js'
+import CodeQuestionFields from './CodeQuestionFields.jsx'
 import { useTestEditor } from './testContext.js'
 
 const blankQuestion = () => ({
@@ -54,8 +56,10 @@ export default function QuestionsTab() {
   const setQuestion = (index, fn, key) =>
     edit((d) => ({ ...d, questions: d.questions.map((q, i) => (i === index ? fn(q) : q)) }), key)
 
-  function addQuestion() {
-    edit((d) => ({ ...d, questions: [...d.questions, blankQuestion()] }))
+  function addQuestion(code = false) {
+    // A new code question starts in the language last used in this test.
+    const language = questions.findLast(isCode)?.language
+    edit((d) => ({ ...d, questions: [...d.questions, { ...blankQuestion(), ...(code ? blankCode(language) : {}) }] }))
     // Focus the new question once it's drawn.
     requestAnimationFrame(() => {
       const all = document.querySelectorAll('.q-text')
@@ -133,7 +137,7 @@ export default function QuestionsTab() {
     }
   }
 
-  const unmarked = questions.filter((q) => q.correct == null).length
+  const unmarked = questions.filter((q) => !isCode(q) && q.correct == null).length
   const chooseFile = () => fileRef.current?.click()
 
   return (
@@ -190,6 +194,9 @@ export default function QuestionsTab() {
                 />
               </div>
 
+              {isCode(q) ? (
+                <CodeQuestionFields q={q} n={index + 1} change={(fn, key) => setQuestion(index, fn, key)} disabled={locked} />
+              ) : (
               <div className="q-options" role="radiogroup" aria-label={`Correct answer for question ${index + 1}`}>
                 {q.options.map((option, oIndex) => {
                   const correct = q.correct === oIndex
@@ -247,6 +254,7 @@ export default function QuestionsTab() {
                   </button>
                 )}
               </div>
+              )}
 
               {(q.explanation || explaining.has(q.id)) && (
                 <label className="q-explain">
@@ -279,7 +287,7 @@ export default function QuestionsTab() {
                     onSelect: () => setQuestion(index, (x) => ({ ...x, difficulty: d })),
                   }))}
                 />
-                {q.correct == null && <span className="q-hint">Click a letter to mark the correct answer</span>}
+                {!isCode(q) && q.correct == null && <span className="q-hint">Click a letter to mark the correct answer</span>}
                 <span className="q-tools">
                   {!q.explanation && !explaining.has(q.id) && (
                     <button
@@ -340,9 +348,14 @@ export default function QuestionsTab() {
         </fieldset>
 
         {!locked && questions.length === 0 && (
-          <button type="button" className="questions-first" onClick={addQuestion}>
-            <Plus size={18} /> Add your first question
-          </button>
+          <>
+            <button type="button" className="questions-first" onClick={() => addQuestion()}>
+              <Plus size={18} /> Add your first question
+            </button>
+            <button type="button" className="questions-first" onClick={() => addQuestion(true)}>
+              <Code size={18} /> Add a code question
+            </button>
+          </>
         )}
         <input ref={fileRef} type="file" accept=".csv,.json,text/csv,application/json" hidden onChange={importMore} />
 
@@ -354,7 +367,7 @@ export default function QuestionsTab() {
           title={pending?.kind === 'question' ? `Delete question ${pending.index + 1}?` : 'Remove this option?'}
           message={
             pending?.kind === 'question'
-              ? 'The question and its answer options are removed from the test.'
+              ? 'The question and its answers are removed from the test.'
               : 'The option and its text are removed from the question.'
           }
           confirmLabel={pending?.kind === 'question' ? 'Delete' : 'Remove'}
@@ -367,8 +380,11 @@ export default function QuestionsTab() {
       {/* Like PeraForm's: beside the questions, a bar along the bottom on phones. */}
       {!locked && (
         <aside className="questions-toolbar" aria-label="Add to test">
-          <button type="button" className="icon-btn" onClick={addQuestion} aria-label="Add question" title="Add question">
+          <button type="button" className="icon-btn" onClick={() => addQuestion()} aria-label="Add question" title="Add question">
             <Plus size={20} />
+          </button>
+          <button type="button" className="icon-btn" onClick={() => addQuestion(true)} aria-label="Add code question" title="Add code question">
+            <Code size={20} />
           </button>
           <button
             type="button"
