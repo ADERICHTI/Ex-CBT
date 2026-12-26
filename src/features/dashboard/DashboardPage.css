@@ -516,7 +516,7 @@
    targets. The place chips keep PeraForm's 32px, so they stay on one row. */
 @media (max-width: 480px) {
   .tests-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .card-star {
