@@ -5,8 +5,8 @@ import { callAcceptInvites, watchMyTests } from '../../services/firestore.js'
 // by itself, since it's live.
 const claimed = new Set()
 
-// Live list of the tests this person owns or edits, newest edit first.
-// Needs the createdBy / editorIds + updatedAt indexes (firestore.indexes.json).
+// Live list of the tests this person owns, edits or views, newest edit first.
+// Needs the createdBy / editorIds / viewerIds + updatedAt indexes (firestore.indexes.json).
 export function useMyTests(email, uid) {
   const [state, setState] = useState({ tests: [], loading: true, error: null })
 

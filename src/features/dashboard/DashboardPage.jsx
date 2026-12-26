@@ -320,7 +320,7 @@ export default function DashboardPage() {
                 onMove={setMoving}
                 onOpen={(id, tab) => navigate(`/tests/${id}/${tab}`)}
                 onCopyLink={copyLink}
-                onDelete={setPendingDelete}
+                onDelete={test.createdBy === user.email ? setPendingDelete : null}
               />
             ))}
           </div>

@@ -8,6 +8,7 @@ import { createContext, useContext } from 'react'
 //   undo(), redo(), canUndo, canRedo
 //   saveState - 'saved' | 'saving' | 'error'
 //   flush()   - save now (before publishing)
+//   readOnly  - true for viewers: they see everything and change nothing
 //   loadError - 'not-found' | 'failed' | null
 export const TestContext = createContext(null)
 

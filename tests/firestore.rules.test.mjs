@@ -131,6 +131,21 @@ await check('a candidate can’t load everyone’s results', assertFails(getDocs
 await check('nobody reads pending invites from the app', assertFails(getDoc(doc(owner, 'tests/s1/sharing/data'))))
 await check('nobody reads invites/', assertFails(getDoc(doc(owner, 'invites/new@example.com'))))
 
+// ── Viewers: read what editors read, change nothing ──
+const viewerCtx = env.authenticatedContext('viewer-uid', { email: 'viewer@example.com', email_verified: true }).firestore()
+await seed((db) => updateDoc(doc(db, 'tests/s1'), { viewerIds: ['viewer-uid'] }))
+await check('viewer lists tests shared with them', assertSucceeds(getDocs(query(collection(viewerCtx, 'tests'), where('viewerIds', 'array-contains', 'viewer-uid')))))
+await check('viewer reads the answer key', assertSucceeds(getDoc(doc(viewerCtx, 'tests/s1/answerKey/data'))))
+await check('viewer reads the approved list', assertSucceeds(getDoc(doc(viewerCtx, 'tests/s1/roster/data'))))
+await check('viewer reads all results', assertSucceeds(getDocs(collection(viewerCtx, 'tests/s1/submissions'))))
+await check('viewer can’t edit the test', assertFails(updateDoc(doc(viewerCtx, 'tests/s1'), { displayName: 'Mine' })))
+await check('viewer can’t change the answer key', assertFails(setDoc(doc(viewerCtx, 'tests/s1/answerKey/data'), { answers: ['y'], createdBy: OWNER })))
+await check('viewer can’t change the approved list', assertFails(setDoc(doc(viewerCtx, 'tests/s1/roster/data'), { allowedUsers: [], createdBy: OWNER })))
+await check('viewer can’t make themselves an editor', assertFails(updateDoc(doc(viewerCtx, 'tests/s1'), { editorIds: ['viewer-uid'] })))
+await check('viewer can’t delete the test', assertFails(deleteDoc(doc(viewerCtx, 'tests/s1'))))
+await check('editor can’t change viewers directly', assertFails(updateDoc(doc(editorCtx, 'tests/s1'), { viewerIds: [] })))
+await check('owner can’t hand the test over directly', assertFails(updateDoc(doc(owner, 'tests/s1'), { createdBy: 'editor@example.com' })))
+
 // ── Dawn the copilot: one conversation per test and person ──
 // (as() uses the email as the uid.)
 const chat = { messages: [{ id: 'm1', role: 'owner', text: 'Hi' }], dismissed: [] }

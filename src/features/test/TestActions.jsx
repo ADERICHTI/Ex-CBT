@@ -36,7 +36,7 @@ function fileBase(title) {
 
 // Top-bar actions for the open test: status, Publish / Close, copy link, more.
 export default function TestActions() {
-  const { test, draft, flush, undo, redo, canUndo, canRedo } = useTestEditor()
+  const { test, draft, flush, undo, redo, canUndo, canRedo, readOnly } = useTestEditor()
   const { user } = useAuth()
   const navigate = useNavigate()
   const [toast, showToast] = useToast()
@@ -50,8 +50,9 @@ export default function TestActions() {
   const dawn = useDawn()
   const [downloadHypercbtOpen, setDownloadHypercbtOpen] = useState(false)
   const status = test.status ?? 'draft'
-  // While a test is open its questions are locked, so history is too.
-  const historyOn = status !== 'open'
+  // While a test is open (or for a viewer) its questions are locked, so
+  // history is too.
+  const historyOn = !readOnly && status !== 'open'
 
   // A one-off note from the page that sent us here (e.g. "Made with AI ·
   // used 1.3 credits"), shown once and then cleared from history.
@@ -188,43 +189,47 @@ export default function TestActions() {
       {/* Dawn: the copilot panel beside every tab of the test. The pill
           opens and closes it. Questions can't change while candidates are
           sitting it, so it's hidden then. */}
-      {status !== 'open' && (
+      {historyOn && (
         <button type="button" className="dawn-pill test-desktop" onClick={dawn.toggle} aria-pressed={dawn.open} aria-label="Ask Dawn">
           <DawnOrb size={20} />
           <span>Ask Dawn</span>
         </button>
       )}
-      <button
-        type="button"
-        className="icon-btn test-desktop"
-        onClick={() => setThemeOpen(true)}
-        aria-label="Theme"
-        title="Theme"
-      >
-        <Palette size={18} />
-      </button>
-      <span className="test-history" role="group" aria-label="Undo and redo">
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={undo}
-          disabled={!canUndo || !historyOn}
-          aria-label="Undo"
-          title={historyOn ? 'Undo (Ctrl+Z)' : 'Close the test to make changes'}
-        >
-          <Undo2 size={18} />
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={redo}
-          disabled={!canRedo || !historyOn}
-          aria-label="Redo"
-          title={historyOn ? 'Redo (Ctrl+Shift+Z)' : 'Close the test to make changes'}
-        >
-          <Redo2 size={18} />
-        </button>
-      </span>
+      {!readOnly && (
+        <>
+          <button
+            type="button"
+            className="icon-btn test-desktop"
+            onClick={() => setThemeOpen(true)}
+            aria-label="Theme"
+            title="Theme"
+          >
+            <Palette size={18} />
+          </button>
+          <span className="test-history" role="group" aria-label="Undo and redo">
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={undo}
+              disabled={!canUndo || !historyOn}
+              aria-label="Undo"
+              title={historyOn ? 'Undo (Ctrl+Z)' : 'Close the test to make changes'}
+            >
+              <Undo2 size={18} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={redo}
+              disabled={!canRedo || !historyOn}
+              aria-label="Redo"
+              title={historyOn ? 'Redo (Ctrl+Shift+Z)' : 'Close the test to make changes'}
+            >
+              <Redo2 size={18} />
+            </button>
+          </span>
+        </>
+      )}
       <button
         type="button"
         className="icon-btn test-preview"
@@ -254,7 +259,11 @@ export default function TestActions() {
       </button>
       {/* As in PeraForm: Publish on a draft; then a "Published ▾" /
           "Closed ▾" pill with the status changes (each asks first). */}
-      {status === 'draft' ? (
+      {readOnly ? (
+        <span className={`status-pill status-pill-static status-pill-${status}`}>
+          {{ draft: 'Draft', open: 'Published', closed: 'Closed' }[status]}
+        </span>
+      ) : status === 'draft' ? (
         <button type="button" className="btn btn-primary publish-btn" onClick={publish} disabled={busy}>
           Publish
         </button>
@@ -282,8 +291,8 @@ export default function TestActions() {
         items={[
           ...(historyOn && canUndo ? [{ label: 'Undo', icon: Undo2, onSelect: undo }] : []),
           ...(historyOn && canRedo ? [{ label: 'Redo', icon: Redo2, onSelect: redo }] : []),
-          ...(status !== 'open' ? [{ label: dawn.open ? 'Close Dawn' : 'Ask Dawn', icon: DawnOrb, onSelect: dawn.toggle }] : []),
-          { label: 'Theme', icon: Palette, onSelect: () => setThemeOpen(true) },
+          ...(historyOn ? [{ label: dawn.open ? 'Close Dawn' : 'Ask Dawn', icon: DawnOrb, onSelect: dawn.toggle }] : []),
+          ...(readOnly ? [] : [{ label: 'Theme', icon: Palette, onSelect: () => setThemeOpen(true) }]),
           { label: 'Preview as a candidate', icon: Eye, onSelect: openPreview },
           { label: 'Print', icon: Printer, onSelect: openPrint },
           { label: 'Share', icon: UserPlus, onSelect: () => setShareOpen(true) },

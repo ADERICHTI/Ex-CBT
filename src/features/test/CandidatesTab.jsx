@@ -22,7 +22,7 @@ const sameList = (a, b) =>
 // Candidates tab: who may take the test (everyone with the link, or only
 // people on the approved list), the list itself, and who's mid-test.
 export default function CandidatesTab() {
-  const { test } = useTestEditor()
+  const { test, readOnly } = useTestEditor()
   const { user } = useAuth()
   const [toast, showToast] = useToast()
   const [saved, setSaved] = useState(null) // the list as stored
@@ -140,7 +140,7 @@ export default function CandidatesTab() {
               {restrict
                 ? 'Candidates must enter a name and Student ID that match a row below.'
                 : 'Off: anyone with the link can take the test.'}
-              {!canRestrict && ' Save a list first to turn this on.'}
+              {!readOnly && !canRestrict && ' Save a list first to turn this on.'}
             </small>
           </span>
           <button
@@ -150,7 +150,7 @@ export default function CandidatesTab() {
             aria-label="Only people on the approved list"
             className="switch"
             onClick={toggleRestrict}
-            disabled={toggling || !canRestrict}
+            disabled={readOnly || toggling || !canRestrict}
           />
         </div>
       </section>
@@ -159,9 +159,11 @@ export default function CandidatesTab() {
         <header className="panel-head">
           <h2>Approved list</h2>
           <span className="panel-tools">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => fileRef.current?.click()}>
-              <Upload size={15} /> Upload CSV
-            </button>
+            {!readOnly && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => fileRef.current?.click()}>
+                <Upload size={15} /> Upload CSV
+              </button>
+            )}
             <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={upload} />
             {saved.length > 0 && (
               <button
@@ -205,6 +207,7 @@ export default function CandidatesTab() {
                   <span role="cell" className="grid-cell">
                     <input
                       value={r.name}
+                      readOnly={readOnly}
                       onChange={(e) => setCell(i, 'name', e.target.value)}
                       placeholder="Full name"
                       aria-label={`Row ${i + 1} name`}
@@ -213,6 +216,7 @@ export default function CandidatesTab() {
                   <span role="cell" className="grid-cell">
                     <input
                       value={r.studentId}
+                      readOnly={readOnly}
                       onChange={(e) => setCell(i, 'studentId', e.target.value)}
                       placeholder="Student ID"
                       aria-label={`Row ${i + 1} Student ID`}
@@ -220,15 +224,17 @@ export default function CandidatesTab() {
                     />
                   </span>
                   <span role="cell">
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      onClick={() => (r.name.trim() || r.studentId.trim() ? setRemoving(i) : removeRow(i))}
-                      aria-label={`Remove row ${i + 1}`}
-                      title="Remove"
-                    >
-                      <X size={16} />
-                    </button>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => (r.name.trim() || r.studentId.trim() ? setRemoving(i) : removeRow(i))}
+                        aria-label={`Remove row ${i + 1}`}
+                        title="Remove"
+                      >
+                        <X size={16} />
+                      </button>
+                    )}
                   </span>
                 </div>
               )
@@ -243,26 +249,29 @@ export default function CandidatesTab() {
           </p>
         )}
 
-        <div className="panel-actions">
-          <button
-            type="button"
-            className="btn btn-outline"
-            onClick={() => setRows((prev) => [...prev, normalizeAllowedUser({ name: '', studentId: '' }, prev.length)])}
-          >
-            <Plus size={16} /> Add person
-          </button>
-          {dirty && (
-            <>
-              <span className="unsaved">Unsaved changes</span>
-              <button type="button" className="btn btn-ghost" onClick={() => setRows(toRows(saved))} disabled={saving}>
-                Undo changes
-              </button>
-              <button type="button" className="btn btn-primary" onClick={save} disabled={saving || invalid > 0}>
-                {saving ? 'Saving…' : 'Save list'}
-              </button>
-            </>
-          )}
-        </div>
+        {readOnly && rows.length === 0 && <p className="take-muted">Nobody is on the list.</p>}
+        {!readOnly && (
+          <div className="panel-actions">
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => setRows((prev) => [...prev, normalizeAllowedUser({ name: '', studentId: '' }, prev.length)])}
+            >
+              <Plus size={16} /> Add person
+            </button>
+            {dirty && (
+              <>
+                <span className="unsaved">Unsaved changes</span>
+                <button type="button" className="btn btn-ghost" onClick={() => setRows(toRows(saved))} disabled={saving}>
+                  Undo changes
+                </button>
+                <button type="button" className="btn btn-primary" onClick={save} disabled={saving || invalid > 0}>
+                  {saving ? 'Saving…' : 'Save list'}
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="panel">

@@ -1062,6 +1062,13 @@
   font-weight: 500;
 }
 
+/* A viewer sees the status but can’t change it: no arrow, not a button. */
+.status-pill-static {
+  margin: 0 6px;
+  padding: 0 16px;
+  background: var(--fill-strong);
+}
+
 .status-pill-open {
   background: var(--accent-soft);
   color: var(--accent);

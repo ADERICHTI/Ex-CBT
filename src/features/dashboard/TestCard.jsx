@@ -26,7 +26,8 @@ export default function TestCard({ test, view, starred, onToggleStar, onMove, on
   ]
   if (status !== 'draft') actions.push({ label: 'Copy link', icon: Link2, onSelect: () => onCopyLink(test.id) })
   actions.push({ label: 'Move to folder…', icon: FolderInput, onSelect: () => onMove(test) })
-  actions.push({ label: 'Delete', icon: Trash2, danger: true, onSelect: () => onDelete(test) })
+  // Only the owner can delete it.
+  if (onDelete) actions.push({ label: 'Delete', icon: Trash2, danger: true, onSelect: () => onDelete(test) })
 
   const star = (
     <button

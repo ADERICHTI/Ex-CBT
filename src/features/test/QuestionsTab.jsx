@@ -25,7 +25,7 @@ const DIFFICULTY_LABELS = { '': 'No difficulty', easy: 'Easy', medium: 'Medium',
 // Questions tab: one card per question - its text, the answer options, and
 // which option is correct (the radio). Saved automatically.
 export default function QuestionsTab() {
-  const { test, draft, edit } = useTestEditor()
+  const { test, draft, edit, readOnly } = useTestEditor()
   const [toast, showToast] = useToast()
   const [pending, setPending] = useState(null) // { kind: 'question' | 'option', index, option? }
   const [reviewing, setReviewing] = useState(false)
@@ -34,7 +34,7 @@ export default function QuestionsTab() {
   const fileRef = useRef(null)
   // Answers are matched to questions by position, so changing questions
   // while candidates are sitting the test would mark them wrongly.
-  const locked = test.status === 'open'
+  const locked = readOnly || test.status === 'open'
   const questions = draft.questions
   const keep = useKeep()
 
@@ -143,8 +143,9 @@ export default function QuestionsTab() {
           <p className="form-notice questions-locked" role="status">
             <Lock size={15} />
             <span>
-              This test is open, so its questions can’t change while candidates are taking it. Close the test
-              (top right) to edit them.
+              {readOnly
+                ? 'You can view this test but not change it. Ask its owner if you need to edit.'
+                : 'This test is open, so its questions can’t change while candidates are taking it. Close the test (top right) to edit them.'}
             </span>
           </p>
         )}

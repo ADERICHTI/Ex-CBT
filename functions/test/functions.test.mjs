@@ -147,5 +147,60 @@ await check('deleteTest removes the test and everything under it', async () => {
   equal(left, [false, false, false, false])
 })
 
+// ── Roles: viewer, editor, owner ──
+{
+  const { getAuth } = await import('firebase-admin/auth')
+  const rid = `${id}-roles`
+  const ref = db.doc(`tests/${rid}`)
+  const uid = `u-role-${Date.now()}`
+  const PAL = `${uid}@example.com`
+  await getAuth().createUser({ uid, email: PAL, emailVerified: false })
+  await ref.set({ createdBy: OWNER, displayName: 'Roles', status: 'draft', questions: [], submissionCount: 1 })
+  await ref.collection('submissions').doc('s1').set({ testOwnerEmail: OWNER, testTaken: true, userEmail: STUDENT })
+  const pal = (data) => ({ auth: { uid, token: { email: PAL, email_verified: true } }, data: { testId: rid, ...data } })
+  const own = (data) => req(OWNER, { testId: rid, ...data })
+  const now = async () => {
+    const { createdBy, editorIds = [], viewerIds = [] } = (await ref.get()).data()
+    return [createdBy, editorIds, viewerIds]
+  }
+  await check('add someone as a viewer', async () => {
+    equal(await fns.manageEditors.run(own({ action: 'add', email: PAL, role: 'viewer' })), { status: 'added' })
+    equal(await now(), [OWNER, [], [uid]])
+  })
+  await check('a viewer sees who has access', async () => {
+    const list = await fns.manageEditors.run(pal({ action: 'list' }))
+    equal([list.isOwner, list.members.map((m) => m.role)], [false, ['owner', 'viewer']])
+  })
+  await check('a viewer can’t delete a result', () => expectError(fns.deleteSubmission.run(pal({ attemptId: 's1' })), 'permission-denied'))
+  await check('a viewer can’t release scores', () => expectError(fns.releaseTestScores.run(pal({})), 'not-found'))
+  await check('a viewer can’t change roles', () => expectError(fns.manageEditors.run(pal({ action: 'setRole', uid, role: 'owner' })), 'not-found'))
+  await check('viewer to editor and back', async () => {
+    await fns.manageEditors.run(own({ action: 'setRole', uid, role: 'editor' }))
+    equal(await now(), [OWNER, [uid], []])
+    await fns.manageEditors.run(own({ action: 'setRole', uid, role: 'viewer' }))
+    equal(await now(), [OWNER, [], [uid]])
+  })
+  await check('a role needs existing access', () => expectError(fns.manageEditors.run(own({ action: 'setRole', uid: 'stranger', role: 'editor' })), 'not-found'))
+  await check('no ownership without a verified email', () => expectError(fns.manageEditors.run(own({ action: 'setRole', uid, role: 'owner' })), 'failed-precondition'))
+  await check('invited as a viewer, joins as a viewer', async () => {
+    const late = `late-${uid}`
+    const email = `${late}@example.com`
+    await fns.manageEditors.run(own({ action: 'add', email }))
+    await fns.manageEditors.run(own({ action: 'setRole', email, role: 'viewer' }))
+    equal((await fns.manageEditors.run(own({ action: 'list' }))).viewerInvites, [email])
+    await fns.acceptTestInvites.run({ auth: { uid: late, token: { email, email_verified: true } }, data: {} })
+    equal((await now())[2], [uid, late])
+    await fns.manageEditors.run(own({ action: 'remove', uid: late }))
+    equal((await now())[2], [uid])
+  })
+  await check('handing the test over: roles and results move', async () => {
+    await getAuth().updateUser(uid, { emailVerified: true })
+    await fns.manageEditors.run(own({ action: 'setRole', uid, role: 'owner' }))
+    equal(await now(), [PAL, [OWNER], []])
+    equal((await ref.collection('submissions').doc('s1').get()).data().testOwnerEmail, PAL)
+  })
+  await check('the old owner can’t change access any more', () => expectError(fns.manageEditors.run(own({ action: 'setRole', uid, role: 'viewer' })), 'permission-denied'))
+}
+
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)

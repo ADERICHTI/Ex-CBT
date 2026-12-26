@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import { canEditTest, getAnswerKey, joinQuestions, saveTestDraft, watchTest } from '../../services/firestore.js'
+import { canEditTest, canViewTest, getAnswerKey, joinQuestions, saveTestDraft, watchTest } from '../../services/firestore.js'
 import { useAuth } from '../auth/useAuth.js'
 import { historyReducer, initialHistory } from './editorHistory.js'
 import { TestContext } from './testContext.js'
@@ -31,7 +31,7 @@ export default function TestEditorProvider({ testId, children }) {
       watchTest(
         testId,
         async (data) => {
-          if (!canEditTest(data, user)) {
+          if (!canViewTest(data, user)) {
             setLoadError('not-found')
             return
           }
@@ -58,6 +58,8 @@ export default function TestEditorProvider({ testId, children }) {
     [testId, user],
   )
 
+  const readOnly = Boolean(test) && !canEditTest(test, user)
+
   // edit(draft => draft, key?): typing passes a key per field so a word
   // is one undo step; other changes (add, delete, move, Dawn) are one each.
   const edit = useCallback((update, key) => dispatch({ type: 'edit', update, key, at: Date.now() }), [])
@@ -82,24 +84,24 @@ export default function TestEditorProvider({ testId, children }) {
 
   // Debounced autosave; a failed save retries more slowly until it works.
   useEffect(() => {
-    if (!draft || version === savedVersion.current) return
+    if (readOnly || !draft || version === savedVersion.current) return
     const timer = setTimeout(save, saveState === 'error' ? RETRY_MS : AUTOSAVE_MS)
     return () => clearTimeout(timer)
-  }, [draft, version, save, saveState])
+  }, [draft, version, save, saveState, readOnly])
 
   // Unsaved edits: ask before the tab closes.
   useEffect(() => {
     const onLeave = (e) => {
-      if (version !== savedVersion.current) e.preventDefault()
+      if (!readOnly && version !== savedVersion.current) e.preventDefault()
     }
     window.addEventListener('beforeunload', onLeave)
     return () => window.removeEventListener('beforeunload', onLeave)
-  }, [version])
+  }, [version, readOnly])
 
-  const flush = useCallback(async () => (version === savedVersion.current ? true : save()), [version, save])
+  const flush = useCallback(async () => (readOnly || version === savedVersion.current ? true : save()), [version, save, readOnly])
 
   return (
-    <TestContext.Provider value={{ test, draft, edit, undo, redo, canUndo, canRedo, saveState, flush, loadError }}>
+    <TestContext.Provider value={{ test, draft, edit, undo, redo, canUndo, canRedo, saveState, flush, readOnly, loadError }}>
       {children}
     </TestContext.Provider>
   )

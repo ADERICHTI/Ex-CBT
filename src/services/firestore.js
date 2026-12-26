@@ -112,18 +112,18 @@ export async function getTest(testId) {
   return snap.exists() ? { id: snap.id, ...snap.data() } : null
 }
 
-// Live list of the tests this person owns or edits (shared with them in
-// the Share window), newest edit first. Two queries, merged.
+// Live list of the tests this person owns, edits or views (shared with them
+// in the Share window), newest edit first. Three queries, merged.
 export function watchMyTests(email, uid, onChange, onError) {
-  const lists = { own: null, shared: null }
+  const lists = { own: null, shared: null, viewing: null }
   const toTest = (d) => {
     // 'estimate': a just-written serverTimestamp shows local time, not null.
     const data = d.data({ serverTimestamps: 'estimate' })
     return { id: d.id, ...data, updatedAt: data.updatedAt?.toDate() ?? null }
   }
   const emit = () => {
-    if (!lists.own || !lists.shared) return
-    const byId = new Map([...lists.own, ...lists.shared].map((t) => [t.id, t]))
+    if (!lists.own || !lists.shared || !lists.viewing) return
+    const byId = new Map([...lists.own, ...lists.shared, ...lists.viewing].map((t) => [t.id, t]))
     onChange([...byId.values()].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)))
   }
   const watch = (key, q) =>
@@ -137,13 +137,14 @@ export function watchMyTests(email, uid, onChange, onError) {
         // Shared tests are extra: if that query fails (e.g. its index is
         // still building), show your own tests anyway.
         if (key === 'own') return onError(err)
-        lists.shared = []
+        lists[key] = []
         emit()
       },
     )
   const stops = [
     watch('own', query(collection(db, 'tests'), where('createdBy', '==', email), orderBy('updatedAt', 'desc'))),
     watch('shared', query(collection(db, 'tests'), where('editorIds', 'array-contains', uid), orderBy('updatedAt', 'desc'))),
+    watch('viewing', query(collection(db, 'tests'), where('viewerIds', 'array-contains', uid), orderBy('updatedAt', 'desc'))),
   ]
   return () => stops.forEach((stop) => stop())
 }
@@ -151,6 +152,10 @@ export function watchMyTests(email, uid, onChange, onError) {
 // Owner or editor of this test (the Share window's editors).
 export const canEditTest = (test, user) =>
   Boolean(test && user && (test.createdBy === user.email || (test.editorIds ?? []).includes(user.uid)))
+
+// Anyone it's shared with: viewers see the questions and results, read-only.
+export const canViewTest = (test, user) =>
+  canEditTest(test, user) || Boolean(test && user && (test.viewerIds ?? []).includes(user.uid))
 
 export function watchTest(testId, onChange, onError) {
   return onSnapshot(
@@ -254,7 +259,7 @@ export async function getSubmission(testId, attemptId) {
   return snap.exists() ? { id: snap.id, ...snap.data() } : null
 }
 
-// The owner and editors read every result (firestore.rules → isTestEditor).
+// The owner, editors and viewers read every result (firestore.rules → isTestViewer).
 export function watchSubmissions(testId, onChange, onError) {
   const q = collection(db, 'tests', testId, 'submissions')
   return onSnapshot(q, (snap) => onChange(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), onError)

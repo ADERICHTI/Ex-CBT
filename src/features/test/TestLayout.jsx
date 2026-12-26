@@ -25,15 +25,16 @@ export default function TestLayout() {
 }
 
 function TestFrame({ testId }) {
-  const { test, draft, loadError } = useTestEditor()
+  const { test, draft, loadError, readOnly } = useTestEditor()
   const ready = Boolean(test && draft)
   useTestTheme(draft, { font: false })
   // Dawn's panel: open or not, while you move between the test's tabs.
   const [dawnOpen, setDawnOpen] = useState(false)
   const dawn = useMemo(() => ({ open: dawnOpen, setOpen: setDawnOpen, toggle: () => setDawnOpen((o) => !o) }), [dawnOpen])
   // While candidates sit it the questions are locked: no Dawn (the pill
-  // hides too), and the panel comes back when the test is closed.
-  const locked = test?.status === 'open'
+  // hides too), and the panel comes back when the test is closed. Viewers
+  // can't change questions, so they have no Dawn either.
+  const locked = readOnly || test?.status === 'open'
 
   // The browser tab shows which test this is, and follows renames.
   useEffect(() => {

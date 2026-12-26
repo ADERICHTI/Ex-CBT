@@ -236,24 +236,30 @@ export const deleteTest = onCall(async (request) => {
 });
 
 // ── Sharing (as in PeraForm's Share window) ─────────────────
-// tests/{id}.editorIds: the editors' uids (uids, not emails: candidates can
-// read the test doc). Editors change the test and see results; only the
-// owner (createdBy) adds or removes people and deletes the test.
+// tests/{id}.editorIds and .viewerIds: uids (not emails: candidates can
+// read the test doc). Editors change the test and see results; viewers see
+// both but change nothing. Only the owner (createdBy) adds or removes
+// people, changes roles (or hands the test over) and deletes the test.
 // People without an account yet are invited by email: tests/{id}/sharing/data
-// .invitedEmails (the owner's list) and invites/{email}.testIds (claimed by
+// .invitedEmails (the owner's list; .invitedViewers: those of them invited
+// as viewers) and invites/{email}.testIds (claimed by
 // acceptTestInvites once they sign in with that email, verified). Both are
 // Admin-only (firestore.rules).
 function isEditor(test, auth) {
   return test.createdBy === auth?.token?.email || (test.editorIds ?? []).includes(auth?.uid);
 }
 
+function isViewer(test, auth) {
+  return (test.viewerIds ?? []).includes(auth?.uid);
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-async function editableTest(testId, request, { ownerOnly = false } = {}) {
+async function editableTest(testId, request, { ownerOnly = false, viewers = false } = {}) {
   if (typeof testId !== 'string' || !testId) throw new HttpsError('invalid-argument', 'No test.');
   const ref = db.doc(`tests/${testId}`);
   const test = (await ref.get()).data();
-  if (!test || !isEditor(test, request.auth)) throw new HttpsError('not-found', 'Test not found.');
+  if (!test || !(isEditor(test, request.auth) || (viewers && isViewer(test, request.auth)))) throw new HttpsError('not-found', 'Test not found.');
   if (ownerOnly && test.createdBy !== request.auth.token.email) {
     throw new HttpsError('permission-denied', 'Only the test’s owner can change who has access.');
   }
@@ -274,16 +280,51 @@ async function allow(key, limit, windowMs, n = 1) {
   });
 }
 
-// action: 'list' | 'add' | 'remove' | 'cancelInvite'
+// Hands the test to someone who already has access; the old owner stays on
+// as an editor. Results carry the owner's email (testOwnerEmail), so they
+// move too.
+async function transferTest(ref, uid, request) {
+  const next = await getAuth().getUser(uid).catch(() => null);
+  if (!next?.email) throw new HttpsError('not-found', 'That person no longer has an account.');
+  if (!next.emailVerified) {
+    throw new HttpsError('failed-precondition', 'They need to verify their email address before they can own a test.');
+  }
+  const newOwner = normalize(next.email);
+  await db.runTransaction(async (tx) => {
+    const test = (await tx.get(ref)).data();
+    if (test?.createdBy !== request.auth.token.email) {
+      throw new HttpsError('permission-denied', 'Only the test’s owner can change who has access.');
+    }
+    const editors = test.editorIds ?? [];
+    const viewers = test.viewerIds ?? [];
+    if (!editors.includes(uid) && !viewers.includes(uid)) throw new HttpsError('not-found', 'They don’t have access to this test.');
+    tx.update(ref, {
+      createdBy: newOwner,
+      editorIds: [...new Set([...editors.filter((id) => id !== uid), request.auth.uid])],
+      viewerIds: viewers.filter((id) => id !== uid && id !== request.auth.uid),
+    });
+  });
+  const { docs } = await ref.collection('submissions').get();
+  // A batch holds at most 500 writes: move big classes in chunks.
+  for (let i = 0; i < docs.length; i += 400) {
+    const batch = db.batch();
+    for (const d of docs.slice(i, i + 400)) batch.update(d.ref, { testOwnerEmail: newOwner });
+    await batch.commit();
+  }
+}
+
+// action: 'list' | 'add' | 'setRole' | 'remove' | 'cancelInvite'
 export const manageEditors = onCall(
   async (request) => {
     requireVerifiedMaker(request);
     const { action, testId } = request.data ?? {};
 
     if (action === 'list') {
-      const { ref, test } = await editableTest(testId, request);
+      const { ref, test } = await editableTest(testId, request, { viewers: true });
       const owner = await getAuth().getUserByEmail(test.createdBy).catch(() => null);
-      const ids = test.editorIds ?? [];
+      const editors = test.editorIds ?? [];
+      const viewers = test.viewerIds ?? [];
+      const ids = [...editors, ...viewers];
       const { users } = ids.length ? await getAuth().getUsers(ids.map((uid) => ({ uid }))) : { users: [] };
       const byUid = new Map(users.map((u) => [u.uid, u]));
       const person = (u, uid, role) => ({
@@ -298,9 +339,11 @@ export const manageEditors = onCall(
         isOwner: test.createdBy === request.auth.token.email,
         members: [
           person(owner ?? { email: test.createdBy }, owner?.uid ?? '', 'owner'),
-          ...ids.map((uid) => person(byUid.get(uid), uid, 'editor')),
+          ...editors.map((uid) => person(byUid.get(uid), uid, 'editor')),
+          ...viewers.map((uid) => person(byUid.get(uid), uid, 'viewer')),
         ],
         invites: sharing?.invitedEmails ?? [],
+        viewerInvites: sharing?.invitedViewers ?? [],
       };
     }
 
@@ -309,18 +352,26 @@ export const manageEditors = onCall(
 
     if (action === 'add') {
       const email = normalize(request.data.email);
+      const viewer = request.data.role === 'viewer';
       if (!EMAIL_RE.test(email)) throw new HttpsError('invalid-argument', 'That doesn’t look like an email address.');
       if (email === test.createdBy) return { status: 'already' };
       if (!(await allow(`share:${request.auth.uid}`, 50, 86_400_000))) {
         throw new HttpsError('resource-exhausted', 'You’ve added a lot of people today. Try again tomorrow.');
       }
       const user = await getAuth().getUserByEmail(email).catch(() => null);
-      if (user && (test.editorIds ?? []).includes(user.uid)) return { status: 'already' };
+      if (user && [...(test.editorIds ?? []), ...(test.viewerIds ?? [])].includes(user.uid)) return { status: 'already' };
       if (user) {
-        await ref.update({ editorIds: FieldValue.arrayUnion(user.uid) });
+        await ref.update({ [viewer ? 'viewerIds' : 'editorIds']: FieldValue.arrayUnion(user.uid) });
       } else {
         const batch = db.batch();
-        batch.set(ref.collection('sharing').doc('data'), { invitedEmails: FieldValue.arrayUnion(email) }, { merge: true });
+        batch.set(
+          ref.collection('sharing').doc('data'),
+          {
+            invitedEmails: FieldValue.arrayUnion(email),
+            invitedViewers: viewer ? FieldValue.arrayUnion(email) : FieldValue.arrayRemove(email),
+          },
+          { merge: true },
+        );
         batch.set(db.doc(`invites/${email}`), { testIds: FieldValue.arrayUnion(testId) }, { merge: true });
         await batch.commit();
       }
@@ -329,8 +380,8 @@ export const manageEditors = onCall(
       const app = appBase(request);
       const href = user ? `${app}/tests/${testId}/questions` : `${app}/signin`;
       const body = user
-        ? `${inviter} added you as an editor of “${title}” on HyperCBT.`
-        : `${inviter} invited you to edit “${title}” on HyperCBT. Sign in or create an account with this email address (${email}) to get access.`;
+        ? `${inviter} added you as ${viewer ? 'a viewer' : 'an editor'} of “${title}” on HyperCBT.`
+        : `${inviter} invited you to ${viewer ? 'view' : 'edit'} “${title}” on HyperCBT. Sign in or create an account with this email address (${email}) to get access.`;
       try {
         await sendMail({
           to: email,
@@ -344,15 +395,45 @@ export const manageEditors = onCall(
       return { status: user ? 'added' : 'invited' };
     }
 
+    if (action === 'setRole') {
+      const { role } = request.data;
+      const uid = String(request.data.uid ?? '');
+      if (role === 'owner' && uid) {
+        await transferTest(ref, uid, request);
+        return { status: 'changed' };
+      }
+      if (role !== 'viewer' && role !== 'editor') throw new HttpsError('invalid-argument', 'Unknown role.');
+      if (!uid) {
+        // Someone invited who hasn't signed up yet.
+        const email = normalize(request.data.email);
+        const sharing = ref.collection('sharing').doc('data');
+        if (!((await sharing.get()).data()?.invitedEmails ?? []).includes(email)) {
+          throw new HttpsError('not-found', 'That invite is no longer there.');
+        }
+        await sharing.update({ invitedViewers: role === 'viewer' ? FieldValue.arrayUnion(email) : FieldValue.arrayRemove(email) });
+        return { status: 'changed' };
+      }
+      if (![...(test.editorIds ?? []), ...(test.viewerIds ?? [])].includes(uid)) {
+        throw new HttpsError('not-found', 'They don’t have access to this test.');
+      }
+      await ref.update({
+        editorIds: role === 'editor' ? FieldValue.arrayUnion(uid) : FieldValue.arrayRemove(uid),
+        viewerIds: role === 'viewer' ? FieldValue.arrayUnion(uid) : FieldValue.arrayRemove(uid),
+      });
+      return { status: 'changed' };
+    }
+
     if (action === 'remove') {
-      await ref.update({ editorIds: FieldValue.arrayRemove(String(request.data.uid ?? '')) });
+      const gone = FieldValue.arrayRemove(String(request.data.uid ?? ''));
+      await ref.update({ editorIds: gone, viewerIds: gone });
       return { status: 'removed' };
     }
 
     if (action === 'cancelInvite') {
       const email = normalize(request.data.email);
       const batch = db.batch();
-      batch.set(ref.collection('sharing').doc('data'), { invitedEmails: FieldValue.arrayRemove(email) }, { merge: true });
+      const gone = FieldValue.arrayRemove(email);
+      batch.set(ref.collection('sharing').doc('data'), { invitedEmails: gone, invitedViewers: gone }, { merge: true });
       batch.set(db.doc(`invites/${email}`), { testIds: FieldValue.arrayRemove(testId) }, { merge: true });
       await batch.commit();
       return { status: 'cancelled' };
@@ -363,7 +444,7 @@ export const manageEditors = onCall(
   { secrets: [SMTP_PASS] },
 );
 
-// Called after sign-in: turns invites for this (verified) email into editor
+// Called after sign-in: turns invites for this (verified) email into
 // access. Unverified emails can't claim them, or anyone could sign up with
 // someone else's address.
 export const acceptTestInvites = onCall(async (request) => {
@@ -378,8 +459,11 @@ export const acceptTestInvites = onCall(async (request) => {
   for (const testId of testIds) {
     const ref = db.doc(`tests/${testId}`);
     if (!(await ref.get()).exists) continue; // deleted since
-    batch.update(ref, { editorIds: FieldValue.arrayUnion(request.auth.uid) });
-    batch.set(ref.collection('sharing').doc('data'), { invitedEmails: FieldValue.arrayRemove(email) }, { merge: true });
+    const sharing = ref.collection('sharing').doc('data');
+    const viewer = ((await sharing.get()).data()?.invitedViewers ?? []).includes(email);
+    const gone = FieldValue.arrayRemove(email);
+    batch.update(ref, { [viewer ? 'viewerIds' : 'editorIds']: FieldValue.arrayUnion(request.auth.uid) });
+    batch.set(sharing, { invitedEmails: gone, invitedViewers: gone }, { merge: true });
     joined++;
   }
   batch.delete(inviteRef);

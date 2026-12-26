@@ -48,6 +48,7 @@ export default function ResultsSummary({ stats, difficulty, onAnalyse }) {
         </div>
       </section>
 
+      {onAnalyse && (
       <section className="panel analyse-cta">
         <span>
           <strong>Make sense of the results</strong>
@@ -60,6 +61,7 @@ export default function ResultsSummary({ stats, difficulty, onAnalyse }) {
           <DawnOrb size={18} /> Analyse with Dawn
         </button>
       </section>
+      )}
 
       <section className="panel">
         <header className="panel-head">

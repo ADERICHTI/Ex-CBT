@@ -15,7 +15,7 @@ const STATUS_HELP = {
 // Settings tab: time limit, strict mode, status and the test's link.
 // (Deleting is in the ⋮ menu, top right.)
 export default function SettingsTab() {
-  const { test, draft, edit } = useTestEditor()
+  const { test, draft, edit, readOnly } = useTestEditor()
   const { user } = useAuth()
   const [toast, showToast] = useToast()
   const [toggling, setToggling] = useState(false)
@@ -54,7 +54,7 @@ export default function SettingsTab() {
             min={1}
             max={600}
             value={draft.minutes}
-            disabled={status === 'open'}
+            disabled={readOnly || status === 'open'}
             onChange={(e) => {
               const minutes = e.target.value === '' ? '' : Math.max(0, Math.round(Number(e.target.value)))
               edit((d) => ({ ...d, minutes }), 'minutes')
@@ -62,7 +62,7 @@ export default function SettingsTab() {
           />
         </label>
         {!minutesOk && <p className="form-error">Set at least 1 minute.</p>}
-        {status === 'open' && <p className="take-muted">Close the test to change its time limit.</p>}
+        {!readOnly && status === 'open' && <p className="take-muted">Close the test to change its time limit.</p>}
       </section>
 
       <section className="panel">
@@ -81,7 +81,7 @@ export default function SettingsTab() {
             aria-label="Strict mode"
             className="switch"
             onClick={toggleStrict}
-            disabled={toggling}
+            disabled={toggling || readOnly}
           />
         </div>
       </section>
@@ -90,7 +90,7 @@ export default function SettingsTab() {
         <p className="settings-status">
           Status: <span className={`status status-${status}`}>{STATUS_LABELS[status]}</span>
         </p>
-        <p className="take-muted">{STATUS_HELP[status]}</p>
+        {!readOnly && <p className="take-muted">{STATUS_HELP[status]}</p>}
         <div className="settings-link">
           <code>{link}</code>
           <button type="button" className="btn btn-ghost btn-sm" onClick={copy}>

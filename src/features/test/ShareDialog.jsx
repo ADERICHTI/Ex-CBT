@@ -1,25 +1,51 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Globe, Info, Link2, Lock, Mail, MailPlus, UserCheck, Users, X } from 'lucide-react'
+import { ChevronDown, Crown, Eye, Globe, Info, Link2, Lock, Mail, MailPlus, PencilLine, UserCheck, Users, X } from 'lucide-react'
 import ConfirmModal from '../../lib/ConfirmModal.jsx'
+import MenuButton from '../../lib/MenuButton.jsx'
 import QtWindow, { QtActions } from '../../lib/QtWindow.jsx'
 import Spinner from '../../lib/Spinner.jsx'
 import { callEmailTestLink, callManageEditors } from '../../services/firestore.js'
 import { useTestEditor } from './testContext.js'
 import './share.css'
 
-// Share (as in PeraForm): who can edit the test (owner + editors; only the
-// owner adds or removes people), Email the test link, who can take it, and
-// Copy link. Editors change the questions and see the results.
+const ROLES = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' }
+
+// A person's role as a small menu (only the owner gets one). onOwner: shows
+// "Make owner" too - for people who already have an account.
+function RoleMenu({ role, who, onRole, onOwner, disabled }) {
+  if (disabled) return <span className="collab-role">{ROLES[role]}</span>
+  return (
+    <MenuButton
+      className="role-menu"
+      label={who ? `Change ${who}’s role: ${ROLES[role]}` : `Add as: ${ROLES[role]}`}
+      icon={
+        <>
+          {ROLES[role]} <ChevronDown size={14} />
+        </>
+      }
+      items={[
+        { label: 'Viewer', icon: Eye, checked: role === 'viewer', onSelect: () => onRole('viewer') },
+        { label: 'Editor', icon: PencilLine, checked: role === 'editor', onSelect: () => onRole('editor') },
+        ...(onOwner ? [{ label: 'Make owner…', icon: Crown, checked: false, onSelect: onOwner }] : []),
+      ]}
+    />
+  )
+}
+
+// Share (as in PeraForm): who has access (only the owner adds or removes
+// people and changes roles), Email the test link, who can take it, and Copy
+// link. Editors change the questions and see the results; viewers only look.
 export default function ShareDialog({ open, onClose, showToast, onPublish, onCopyLink }) {
   const navigate = useNavigate()
-  const { test, draft } = useTestEditor()
-  const [data, setData] = useState(null) // { isOwner, members, invites }
+  const { test, draft, readOnly } = useTestEditor()
+  const [data, setData] = useState(null) // { isOwner, members, invites, viewerInvites }
   const [loadError, setLoadError] = useState('')
   const [email, setEmail] = useState('')
+  const [addRole, setAddRole] = useState('editor')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null) // { kind: 'error' | 'notice', text }
-  const [pending, setPending] = useState(null) // { kind: 'remove' | 'cancelInvite', … }
+  const [pending, setPending] = useState(null) // { kind: 'remove' | 'cancelInvite' | 'owner', … }
 
   const [emailing, setEmailing] = useState(false)
   const [emailTo, setEmailTo] = useState('')
@@ -59,9 +85,9 @@ export default function ShareDialog({ open, onClose, showToast, onPublish, onCop
     setBusy(true)
     setMessage(null)
     try {
-      const { data: res } = await callManageEditors({ action: 'add', testId: test.id, email })
+      const { data: res } = await callManageEditors({ action: 'add', testId: test.id, email, role: addRole })
       const text = {
-        added: `${email.trim()} can now edit this test.`,
+        added: `${email.trim()} can now ${addRole === 'viewer' ? 'view' : 'edit'} this test.`,
         invited: `${email.trim()} doesn’t have a HyperCBT account yet. They’ll get access when they sign up with that email.`,
         already: `${email.trim()} already has access.`,
       }[res.status]
@@ -75,14 +101,36 @@ export default function ShareDialog({ open, onClose, showToast, onPublish, onCop
     }
   }
 
+  // person: { uid } or, for an invite, { email }.
+  async function changeRole(person, role, current) {
+    if (role === current) return
+    setBusy(true)
+    setMessage(null)
+    try {
+      await callManageEditors({ action: 'setRole', testId: test.id, uid: person.uid, email: person.email, role })
+      await load()
+      setMessage({ kind: 'notice', text: `${person.label} is now ${role === 'viewer' ? 'a viewer' : 'an editor'}.` })
+    } catch (err) {
+      setMessage({ kind: 'error', text: err.message || 'Couldn’t change their role. Please try again.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function confirmPending() {
     setBusy(true)
+    setMessage(null)
     try {
-      await callManageEditors({ action: pending.kind, testId: test.id, uid: pending.uid, email: pending.email })
-      showToast(pending.kind === 'remove' ? 'Editor removed' : 'Invite cancelled')
+      if (pending.kind === 'owner') {
+        await callManageEditors({ action: 'setRole', testId: test.id, uid: pending.uid, role: 'owner' })
+        setMessage({ kind: 'notice', text: `${pending.label} now owns this test. You’re an editor.` })
+      } else {
+        await callManageEditors({ action: pending.kind, testId: test.id, uid: pending.uid, email: pending.email })
+        showToast(pending.kind === 'remove' ? 'Access removed' : 'Invite cancelled')
+      }
       await load()
-    } catch {
-      showToast('Something went wrong. Please try again.')
+    } catch (err) {
+      setMessage({ kind: 'error', text: err.message || 'Something went wrong. Please try again.' })
     } finally {
       setPending(null)
       setBusy(false)
@@ -112,7 +160,30 @@ export default function ShareDialog({ open, onClose, showToast, onPublish, onCop
     }
   }
 
+  const inviteRole = (address) => (data?.viewerInvites?.includes(address) ? 'viewer' : 'editor')
   const restricted = Boolean(test.restrictAccess)
+
+  const ask = {
+    remove: {
+      label: 'Remove access',
+      title: `Remove ${pending?.label}?`,
+      message: 'They’ll lose access to this test and its results straight away.',
+      confirm: 'Remove',
+    },
+    cancelInvite: {
+      label: 'Cancel invite',
+      title: `Cancel the invite for ${pending?.label}?`,
+      message: 'They won’t get access when they sign up.',
+      confirm: 'Cancel invite',
+    },
+    owner: {
+      label: 'Make owner',
+      title: `Make ${pending?.label} the owner?`,
+      message:
+        'They’ll be able to manage who has access and delete the test. You’ll become an editor, and only they can make you the owner again.',
+      confirm: 'Make owner',
+    },
+  }[pending?.kind ?? 'remove']
 
   return (
     <QtWindow
@@ -121,10 +192,11 @@ export default function ShareDialog({ open, onClose, showToast, onPublish, onCop
       icon={Users}
       label="Share"
       context={title}
-      title="Who can edit this test?"
-      hint="Editors can change the questions and see the results. Only the owner adds or removes people."
+      title="Who has access to this test?"
+      hint="Editors can change the questions and see the results. Viewers can see both but change nothing. Only the owner manages people."
       size="wide"
     >
+      <div className="share-stack">
       {data?.isOwner && (
         <form className="collab-add" onSubmit={add}>
           <input
@@ -132,9 +204,10 @@ export default function ShareDialog({ open, onClose, showToast, onPublish, onCop
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Add people by email"
-            aria-label="Editor’s email"
+            aria-label="Their email"
             autoComplete="off"
           />
+          <RoleMenu role={addRole} onRole={setAddRole} />
           <button type="submit" className="btn btn-primary" disabled={busy || !email.trim()}>
             <MailPlus size={16} />
             Add
@@ -166,7 +239,13 @@ export default function ShareDialog({ open, onClose, showToast, onPublish, onCop
                 <strong>{m.name || m.email}</strong>
                 {m.name && <span>{m.email}</span>}
               </span>
-              <span className="collab-role">{m.role === 'owner' ? 'Owner' : 'Editor'}</span>
+              <RoleMenu
+                role={m.role}
+                who={m.name || m.email}
+                disabled={!data.isOwner || m.role === 'owner' || busy}
+                onRole={(role) => changeRole({ uid: m.uid, label: m.name || m.email }, role, m.role)}
+                onOwner={() => setPending({ kind: 'owner', uid: m.uid, label: m.name || m.email })}
+              />
               {data.isOwner && m.role !== 'owner' && (
                 <button
                   type="button"
@@ -188,7 +267,12 @@ export default function ShareDialog({ open, onClose, showToast, onPublish, onCop
                 <strong>{inviteEmail}</strong>
                 <span>Waiting for them to sign up</span>
               </span>
-              <span className="collab-role">Invited</span>
+              <RoleMenu
+                role={inviteRole(inviteEmail)}
+                who={inviteEmail}
+                disabled={!data.isOwner || busy}
+                onRole={(role) => changeRole({ email: inviteEmail, label: inviteEmail }, role, inviteRole(inviteEmail))}
+              />
               {data.isOwner && (
                 <button
                   type="button"
@@ -204,14 +288,14 @@ export default function ShareDialog({ open, onClose, showToast, onPublish, onCop
         </ul>
       )}
 
-      <div className="share-email-toggle">
-        <button type="button" className="btn btn-outline" onClick={() => setEmailing((v) => !v)}>
+      {!readOnly && (
+        <button type="button" className="btn btn-outline share-email-toggle" onClick={() => setEmailing((v) => !v)}>
           <Mail size={16} />
           {emailing ? 'Hide' : 'Email the test link'}
         </button>
-      </div>
+      )}
 
-      {emailing && (
+      {emailing && !readOnly && (
         <form className="share-email-form" onSubmit={sendEmail}>
           <label className="share-field">
             <span>To (comma-separated, up to 25)</span>
@@ -261,8 +345,8 @@ export default function ShareDialog({ open, onClose, showToast, onPublish, onCop
           <Lock size={16} />
         </span>
         <span className="share-access-text">
-          <strong>Editor view · Restricted</strong>
-          <span>Only the people above can open the editor</span>
+          <strong>Test page · Restricted</strong>
+          <span>Only the people above can open it</span>
         </span>
       </div>
       <div className="share-access">
@@ -277,16 +361,18 @@ export default function ShareDialog({ open, onClose, showToast, onPublish, onCop
               : 'Anyone who signs in with the link can start it'}
           </span>
         </span>
-        <button
-          type="button"
-          className="btn btn-outline btn-sm"
-          onClick={() => {
-            onClose()
-            navigate(`/tests/${test.id}/candidates`)
-          }}
-        >
-          Change
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => {
+              onClose()
+              navigate(`/tests/${test.id}/candidates`)
+            }}
+          >
+            Change
+          </button>
+        )}
       </div>
 
       {!isOpen && (
@@ -297,13 +383,15 @@ export default function ShareDialog({ open, onClose, showToast, onPublish, onCop
               ? 'This test is closed, so candidates can’t start it right now.'
               : 'Publish the test so candidates can start it.'}
           </span>
-          {test.status === 'draft' && (
+          {test.status === 'draft' && !readOnly && (
             <button type="button" className="link-btn" onClick={onPublish}>
               Publish
             </button>
           )}
         </div>
       )}
+
+      </div>
 
       <QtActions align="between">
         <button type="button" className="btn btn-outline" onClick={onCopyLink}>
@@ -317,16 +405,12 @@ export default function ShareDialog({ open, onClose, showToast, onPublish, onCop
 
       <ConfirmModal
         open={Boolean(pending)}
-        label={pending?.kind === 'remove' ? 'Remove editor' : 'Cancel invite'}
+        label={ask.label}
         context={title}
-        icon={Users}
-        title={pending?.kind === 'remove' ? `Remove ${pending?.label}?` : `Cancel the invite for ${pending?.label}?`}
-        message={
-          pending?.kind === 'remove'
-            ? 'They’ll lose access to this test and its results straight away.'
-            : 'They won’t get access when they sign up.'
-        }
-        confirmLabel={pending?.kind === 'remove' ? 'Remove' : 'Cancel invite'}
+        icon={pending?.kind === 'owner' ? Crown : Users}
+        title={ask.title}
+        message={ask.message}
+        confirmLabel={ask.confirm}
         busy={busy}
         onConfirm={confirmPending}
         onCancel={() => setPending(null)}

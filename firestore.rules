@@ -55,6 +55,16 @@ service cloud.firestore {
         (test.createdBy == request.auth.token.email || request.auth.uid in test.get('editorIds', []));
     }
 
+    // Viewers (viewerIds, also written only by those functions) read what
+    // editors read and change nothing.
+    function canView(test) {
+      return canEdit(test) || (isMaker() && request.auth.uid in test.get('viewerIds', []));
+    }
+
+    function isTestViewer(testId) {
+      return canView(get(/databases/$(database)/documents/tests/$(testId)).data);
+    }
+
     function isTestEditor(testId) {
       return canEdit(get(/databases/$(database)/documents/tests/$(testId)).data);
     }
@@ -65,22 +75,23 @@ service cloud.firestore {
 
     match /tests/{testId} {
       allow get: if isSignedIn();
-      // Two queries: where('createdBy', '==', email) and
-      // where('editorIds', 'array-contains', uid) (tests shared with me).
+      // Three queries: where('createdBy', '==', email), and editorIds /
+      // viewerIds 'array-contains' uid (tests shared with me).
       allow list: if isMaker() &&
         (resource.data.createdBy == request.auth.token.email ||
-         request.auth.uid in resource.data.get('editorIds', []));
+         request.auth.uid in resource.data.get('editorIds', []) ||
+         request.auth.uid in resource.data.get('viewerIds', []));
       // The roster must never sit on this publicly-readable doc - it lives in
       // the owner-only roster subcollection below.
       allow create: if isMaker() &&
         request.resource.data.createdBy == request.auth.token.email &&
         request.resource.data.status == 'draft' &&
         !('allowedUsers' in request.resource.data);
-      // createdBy is fixed at creation: an owner can't hand a test (and its
-      // submissions) to another account.
+      // createdBy never changes from the app: handing a test over goes
+      // through manageEditors (setRole 'owner'), which moves its results too.
       allow update: if isTestEditor(testId) &&
         request.resource.data.createdBy == resource.data.createdBy &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['allowedUsers', 'editorIds']);
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['allowedUsers', 'editorIds', 'viewerIds']);
       allow delete: if isTestOwner(testId);
 
       // tests/{testId}/answerKey/data - the correct answers, index-aligned
@@ -93,7 +104,7 @@ service cloud.firestore {
       // nobody can plant an answer key on someone else's test, while
       // createTest() can still write it in the same batch as the parent.
       match /answerKey/{doc} {
-        allow read: if isTestEditor(testId);
+        allow read: if isTestViewer(testId);
         allow delete: if isTestOwner(testId);
         allow create, update: if willEditTest(testId);
       }
@@ -103,7 +114,7 @@ service cloud.firestore {
       // could read it they could start the test as a classmate. The
       // startTest Cloud Function checks it via the Admin SDK.
       match /roster/{doc} {
-        allow read: if isTestEditor(testId);
+        allow read: if isTestViewer(testId);
         allow delete: if isTestOwner(testId);
         allow create, update: if willEditTest(testId);
       }
@@ -123,7 +134,7 @@ service cloud.firestore {
         allow read: if isSignedIn() &&
           (resource.data.userEmail == request.auth.token.email ||
            (isMaker() && resource.data.testOwnerEmail == request.auth.token.email) ||
-           isTestEditor(testId));
+           isTestViewer(testId));
 
         // Starting an attempt (roster check + dedupe), finalizing it
         // (grading), and deleting it all go through Cloud Functions

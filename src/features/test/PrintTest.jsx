@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Printer } from 'lucide-react'
 import Spinner from '../../lib/Spinner.jsx'
-import { canEditTest, getAnswerKey, getTest, joinQuestions } from '../../services/firestore.js'
+import { canViewTest, getAnswerKey, getTest, joinQuestions } from '../../services/firestore.js'
 import { useAuth } from '../auth/useAuth.js'
 import './print.css'
 
@@ -25,7 +25,7 @@ export default function PrintTest() {
         const [foundTest, key] = await Promise.all([getTest(testId), getAnswerKey(testId)])
         if (cancelled) return
 
-        if (!canEditTest(foundTest, user)) {
+        if (!canViewTest(foundTest, user)) {
           setLoadError('not-found')
           return
         }

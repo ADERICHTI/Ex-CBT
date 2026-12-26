@@ -20,7 +20,7 @@ const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle
 // attempt with its score, search, CSV download, and removing a result -
 // which lets that person retake it).
 export default function ResultsTab() {
-  const { test } = useTestEditor()
+  const { test, readOnly } = useTestEditor()
   const { user } = useAuth()
   const [toast, showToast] = useToast()
   const [subs, setSubs] = useState(null)
@@ -168,7 +168,7 @@ export default function ResultsTab() {
               ? 'Candidates can’t see their scores yet.'
               : `${unreleased.length} new ${unreleased.length === 1 ? 'result hasn’t' : 'results haven’t'} been released yet.`}
         </p>
-        {unreleased.length > 0 ? (
+        {readOnly ? null : unreleased.length > 0 ? (
           <button type="button" className="btn btn-primary btn-sm" onClick={() => setReleasing('release')}>
             <Send size={15} /> Release scores ({unreleased.length})
           </button>
@@ -189,7 +189,7 @@ export default function ResultsTab() {
 
       {view === 'summary' ? (
         stats ? (
-          <ResultsSummary stats={stats} difficulty={difficulty} onAnalyse={() => setAnalysing(true)} />
+          <ResultsSummary stats={stats} difficulty={difficulty} onAnalyse={readOnly ? null : () => setAnalysing(true)} />
         ) : (
           <Spinner fill="box" label="Working out the summary" />
         )
@@ -245,15 +245,17 @@ export default function ResultsTab() {
                   {toDate(s.submittedAt) ? when.format(toDate(s.submittedAt)) : '-'}
                 </span>
                 <span role="cell">
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    onClick={() => setPending(s)}
-                    aria-label={`Delete ${s.name}’s result`}
-                    title="Delete result"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => setPending(s)}
+                      aria-label={`Delete ${s.name}’s result`}
+                      title="Delete result"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
                 </span>
               </div>
             ))}

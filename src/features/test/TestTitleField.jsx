@@ -12,7 +12,7 @@ const SAVE_LABELS = { saving: 'Saving…', saved: 'Saved', error: 'Couldn’t sa
 // Top-bar title, then "Move to folder" and star (this person's own), then
 // save status - as in PeraForm.
 export default function TestTitleField() {
-  const { test, draft, edit, saveState } = useTestEditor()
+  const { test, draft, edit, saveState, readOnly } = useTestEditor()
   const { user } = useAuth()
   const { meta, folders } = useOrganize(user.email)
   const [naming, setNaming] = useState(false)
@@ -40,6 +40,7 @@ export default function TestTitleField() {
         placeholder="Untitled test"
         aria-label="Test title"
         maxLength={120}
+        readOnly={readOnly}
       />
       <MenuButton
         className="title-tool"
@@ -61,8 +62,8 @@ export default function TestTitleField() {
       >
         <Star size={17} />
       </button>
-      <span className={`save-state save-${saveState}`} role="status">
-        {SAVE_LABELS[saveState]}
+      <span className={`save-state save-${readOnly ? 'saved' : saveState}`} role="status">
+        {readOnly ? 'View only' : SAVE_LABELS[saveState]}
       </span>
 
       <PromptDialog
