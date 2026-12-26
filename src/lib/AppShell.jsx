@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { Bookmark, Menu, Moon, PanelLeft, Search, Sun, X } from 'lucide-react'
 import AccountMenu from '../features/auth/AccountMenu.jsx'
@@ -7,6 +7,7 @@ import { useKeep } from '../features/keep/keepContext.js'
 import AppSwitcher from './AppSwitcher.jsx'
 import LogoMark from './LogoMark.jsx'
 import { useTheme } from './useTheme.js'
+import { AsideContext } from './asideSlot.js'
 import './AppShell.css'
 import { suiteUrl } from './site.js'
 
@@ -30,6 +31,15 @@ export default function AppShell({ nav = null, search = false, center = null, ac
   const [drawerOpen, setDrawerOpen] = useState(false)
   const hasCenter = Boolean(search || center)
 
+  // The side panel's place, lent to a page while Dawn does one job there.
+  const [asideHost, setAsideHost] = useState(null)
+  const [claims, setClaims] = useState(0)
+  const claim = useCallback(() => {
+    setClaims((n) => n + 1)
+    return () => setClaims((n) => n - 1)
+  }, [])
+  const slot = useMemo(() => ({ host: asideHost, claim }), [asideHost, claim])
+
   useEffect(() => {
     if (!drawerOpen) return
     const onKey = (e) => e.key === 'Escape' && setDrawerOpen(false)
@@ -37,14 +47,14 @@ export default function AppShell({ nav = null, search = false, center = null, ac
     return () => window.removeEventListener('keydown', onKey)
   }, [drawerOpen])
 
-  const card = <main className="content-card">{children ?? <Outlet context={{ search: searchText }} />}</main>
+  const card = <main className="content-card"><AsideContext.Provider value={slot}>{children ?? <Outlet context={{ search: searchText }} />}</AsideContext.Provider></main>
 
   return (
     <div
       className={`shell${search ? ' shell-home' : ''}`}
       data-sidebar={!nav ? 'none' : sidebarOpen ? 'open' : 'closed'}
       data-drawer={drawerOpen ? 'open' : 'closed'}
-      data-aside={aside ? 'open' : undefined}
+      data-aside={aside || claims ? 'open' : undefined}
     >
       <header className={`topbar${hasCenter ? ' topbar-has-center' : ''}${search ? ' topbar-home' : ''}`}>
         <div className="topbar-start">
@@ -116,7 +126,7 @@ export default function AppShell({ nav = null, search = false, center = null, ac
             <PanelLeft size={16} />
           </button>
           {card}
-          {aside && <div className="shell-aside">{aside}</div>}
+          {claims > 0 ? <div className="shell-aside" ref={setAsideHost} /> : aside && <div className="shell-aside">{aside}</div>}
         </div>
       ) : (
         card

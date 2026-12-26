@@ -1204,3 +1204,36 @@ a.dawn-go {
   vertical-align: -2px;
 }
 
+/* One of Dawn's jobs in the side panel (DawnTask.jsx): review, analyse. */
+.dawn-task {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--dawn-text);
+}
+
+.dawn-task .review-report {
+  width: 100%;
+}
+
+.dawn-task .review-item {
+  border: 0;
+  background: var(--dawn-surface);
+}
+
+.dawn-task .dawn-chips {
+  margin-top: 0;
+}
+
+.dawn-task a.dawn-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.dawn-task-note {
+  margin: 0;
+  color: var(--dawn-muted);
+  font-size: 12px;
+}

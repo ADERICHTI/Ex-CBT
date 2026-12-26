@@ -3,9 +3,10 @@ import { Check, CircleCheck } from 'lucide-react'
 import { formatCredits } from '../credits/pricing.js'
 import { useWallet } from '../credits/walletContext.js'
 import { useTestEditor } from '../test/testContext.js'
-import { HoldLine, Progress, TierPicker } from './AiParts.jsx'
-import AiStudio from './AiStudio.jsx'
+import { BASE } from '../../lib/site.js'
+import { CREDITS_URL } from '../credits/BalanceChip.jsx'
 import { AI_FEATURES, holdRange } from './catalog.js'
+import DawnTask from './DawnTask.jsx'
 import { applied, hasFix } from './reviewFix.js'
 import { useAiRun } from './useAiRun.js'
 
@@ -22,55 +23,43 @@ const KIND_LABELS = {
   other: 'Worth a look',
 }
 
-// Starting points for what to focus on (Dawn's idea cards).
+// Starting points for what to focus on (Dawn's chips).
 const REVIEW_IDEAS = [
   {
     key: 'young',
     title: 'Simple English for young pupils',
     prompt: 'It’s for Primary 4 - flag anything worded too hard for them.',
-    art: { sky: '#fff1dc', sky2: '#ffd9b0', ground: '#f4b183', accent: '#e8743b' },
-    icon: 'BookOpen',
   },
   {
     key: 'exam',
     title: 'Exam standard: be strict',
     prompt: 'This is a final exam - be strict about doubtful answers and options that could both be right.',
-    art: { sky: '#eef0ff', sky2: '#d3d8ff', ground: '#a3acf5', accent: '#4f46e5' },
-    icon: 'GraduationCap',
   },
   {
     key: 'answers',
     title: 'Just check the answers',
     prompt: 'Only check that each marked answer is right; skip wording and spelling.',
-    art: { sky: '#eaf7e4', sky2: '#c8ecb8', ground: '#8fcf72', accent: '#3e9b3a' },
-    icon: 'ShieldCheck',
   },
 ]
 
-// "Review this test" in Dawn's window: Dawn reads the saved test (its
+// "Review with Dawn", in the side panel: Dawn reads the saved test (its
 // questions, options and marked answers) and suggests fixes. Nothing
 // changes until the teacher presses Apply on a suggestion.
 export default function ReviewDialog({ open, onClose }) {
   const { test, draft, edit, flush } = useTestEditor()
   const { spendable, billing, loaded } = useWallet()
   const [tier, setTier] = useState(spec.defaultTier)
-  const [focus, setFocus] = useState('')
   const [report, setReport] = useState(null) // { summary, suggestions, charged }
   const [done, setDone] = useState({}) // index → 'applied' | 'dismissed'
   const ai = useAiRun()
 
   // The test goes in as JSON; size the estimate on it.
-  const chars = useMemo(() => JSON.stringify(draft.questions).length + focus.length, [draft.questions, focus])
+  const chars = useMemo(() => JSON.stringify(draft.questions).length, [draft.questions])
   const range = holdRange(billing, FEATURE, tier, 'review', chars)
   const short = loaded && spendable < range.min
   const byId = useMemo(() => new Map(draft.questions.map((q, i) => [q.id, { q, n: i + 1 }])), [draft.questions])
 
-  function close() {
-    if (ai.running) return
-    onClose()
-  }
-
-  async function run() {
+  async function run(focus) {
     setReport(null)
     setDone({})
     // The server reads the saved test, so save any typing first.
@@ -166,54 +155,34 @@ export default function ReviewDialog({ open, onClose }) {
     </div>
   )
 
+  const count = draft.questions.length
   return (
-    <AiStudio
+    <DawnTask
       open={open}
-      onClose={close}
-      running={ai.running}
-      label="Review this test"
-      context={`${draft.displayName || 'Untitled test'} · ${draft.questions.length} question${draft.questions.length === 1 ? '' : 's'} · saved`}
-      sub="What should Dawn check?"
+      onClose={onClose}
+      ai={ai}
+      unit="suggestion"
+      context={`Reviewing: ${draft.displayName || 'Untitled test'} · ${count} question${count === 1 ? '' : 's'}`}
+      greeting={ai.running ? 'Checking your test…' : report ? 'Here’s what I found' : 'What should I check?'}
+      tiers={spec.tiers}
+      tier={tier}
+      onTier={setTier}
+      fine={`Up to ${formatCredits(range.max)} credits${loaded ? ` · Balance ${formatCredits(spendable)}` : ''}`}
+      action={report ? 'Review again' : 'Check everything'}
       ideas={REVIEW_IDEAS}
-      onIdea={(idea) => setFocus(idea.prompt)}
-      middle={
-        ai.running ? (
-          <Progress progress={ai.progress} elapsed={ai.elapsed} doing="Finishing the review…" unit="suggestion" />
-        ) : (
-          report_
-        )
-      }
-      prompt={{
-        value: focus,
-        onChange: setFocus,
-        placeholder: 'Anything to focus on? (optional) Or just press Ask Dawn',
-        maxChars: spec.maxChars.review,
-        onSubmit: run,
-        optional: true,
-      }}
-      actions={
-        report && !ai.running ? (
-          <>
-            <button type="button" className="btn btn-ghost" onClick={run}>
-              Review again
-            </button>
-            <button type="button" className="btn btn-primary" onClick={close}>
-              Done
-            </button>
-          </>
+      onRun={run}
+      topUp={
+        short ? (
+          <a href={BASE + CREDITS_URL} target="_blank" rel="noopener" className="dawn-btn is-sun">
+            Top up to review
+          </a>
         ) : null
       }
-      short={short}
-      onCancel={ai.cancel}
-      error={ai.error}
-      optionsSummary={`Options · ${tier[0].toUpperCase() + tier.slice(1)} quality · up to ${formatCredits(range.max)} credits`}
-      options={
-        <>
-          <TierPicker feature={FEATURE} billing={billing} tier={tier} onTier={setTier} disabled={ai.running} />
-          <HoldLine range={range} spendable={spendable} loaded={loaded} hidden={ai.running} />
-        </>
-      }
-      note="Dawn checks for unclear wording, doubtful answers, more than one right option, weak wrong options and spelling. Nothing changes until you press Apply. Uses your Quality Tools AI credits; cancelling is free."
-    />
+      placeholder="Or tell Dawn what to look for…"
+      maxChars={spec.maxChars.review}
+      note="Nothing changes until you press Apply. Dawn can make mistakes, so check each suggestion."
+    >
+      {ai.running ? null : report_}
+    </DawnTask>
   )
 }
