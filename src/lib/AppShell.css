@@ -239,7 +239,8 @@
 }
 
 .drawer-btn,
-.drawer-backdrop {
+.drawer-backdrop,
+.drawer-extras {
   display: none;
 }
 
@@ -292,6 +293,34 @@
 
   .sidebar-nav {
     padding-right: 0;
+  }
+
+  /* Keep and the theme switch move from the top bar into the menu. */
+  .topbar .in-drawer {
+    display: none;
+  }
+
+  .drawer-extras {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .drawer-extras .credit-chip {
+    align-self: flex-start;
+    margin-left: 6px;
+  }
+
+  .drawer-extras .nav-item {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
   }
 
   .drawer-backdrop {
@@ -363,17 +392,19 @@
   }
 }
 
-/* Narrow phones: the first row must fit - the logo keeps only its mark
-   when the bar also has a centre row. */
-@media (max-width: 480px) {
-  .shell {
-    --gutter: 12px;
-  }
-
+/* Phones: the first row must fit - the logo keeps only its mark when the
+   bar also has a centre row. */
+@media (max-width: 560px) {
   .topbar-has-center .logo {
     padding: 0 8px;
     font-size: 0;
     gap: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .shell {
+    --gutter: 12px;
   }
 
   .topbar-actions {

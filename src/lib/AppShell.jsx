@@ -76,14 +76,16 @@ export default function AppShell({ nav = null, search = false, center = null, ac
         <div className="topbar-actions">
           {actions}
           {keep && (
-            <button type="button" className="icon-btn" onClick={keep.openKeep} aria-label="Keep" title="Keep">
+            <button type="button" className={`icon-btn${nav ? ' in-drawer' : ''}`} onClick={keep.openKeep} aria-label="Keep" title="Keep">
               <Bookmark size={18} />
             </button>
           )}
-          <BalanceChip />
+          <span className={nav ? 'in-drawer' : undefined}>
+            <BalanceChip />
+          </span>
           <button
             type="button"
-            className="icon-btn"
+            className={`icon-btn${nav ? ' in-drawer' : ''}`}
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
@@ -114,6 +116,27 @@ export default function AppShell({ nav = null, search = false, center = null, ac
                   <span>{label}</span>
                 </NavLink>
               ))}
+              {/* Phones: these sit here, as the top bar has no room (.in-drawer). */}
+              <div className="drawer-extras">
+                <BalanceChip />
+                {keep && (
+                  <button
+                    type="button"
+                    className="nav-item"
+                    onClick={() => {
+                      setDrawerOpen(false)
+                      keep.openKeep()
+                    }}
+                  >
+                    <Bookmark size={18} />
+                    <span>Keep</span>
+                  </button>
+                )}
+                <button type="button" className="nav-item" onClick={toggleTheme}>
+                  {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+                  <span>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
+                </button>
+              </div>
             </nav>
           </aside>
           <button
