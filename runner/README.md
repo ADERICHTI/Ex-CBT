@@ -5,7 +5,7 @@ Runs candidates' code for code questions: a private Cloud Run service (`hypercbt
 - `server.js` the HTTP server, `run.js` programs, `web.js` + `webChecks.js` HTML & CSS in Chromium, `webDoc.js` the page (also the app's live preview).
 - It never gets the expected outputs of programs; `functions/code.js` compares them.
 - Code runs as a powerless user, one job at a time, with time, memory, process and output limits. Leftover processes and files are removed after each job.
-- Its service account has no roles, and it has no way out to the internet (all traffic goes to a VPC with no NAT). Check both after any change.
+- Programs run with no network at all, and the service account has no roles. The server refuses to start if that isolation doesn't hold.
 
 ## On this computer
 
@@ -13,13 +13,12 @@ Runs candidates' code for code questions: a private Cloud Run service (`hypercbt
 
 ## Going live (first time)
 
-Run from this folder, in Bash. `FUNCTIONS_SA` is the account HyperCBT's functions run as.
+Run from this folder, in Bash. `FUNCTIONS_SA` is the account HyperCBT's functions run as (529237575394-compute@developer.gserviceaccount.com).
 
     gcloud iam service-accounts create hypercbt-runner --project quality-toolsx
     gcloud run deploy hypercbt-runner --source . --project quality-toolsx --region europe-west1 \
       --no-allow-unauthenticated --service-account hypercbt-runner@quality-toolsx.iam.gserviceaccount.com \
-      --concurrency 1 --min-instances 0 --max-instances 10 --cpu 1 --memory 2Gi --timeout 120 \
-      --network default --subnet default --vpc-egress all-traffic
+      --concurrency 1 --min-instances 0 --max-instances 10 --cpu 1 --memory 2Gi --timeout 120 --execution-environment gen2
     gcloud run services add-iam-policy-binding hypercbt-runner --project quality-toolsx --region europe-west1 \
       --member "serviceAccount:$FUNCTIONS_SA" --role roles/run.invoker
 

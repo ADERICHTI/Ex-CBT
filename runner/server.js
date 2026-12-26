@@ -5,7 +5,7 @@
 //   POST /run { language: 'web', source: { html, css }, checks } HTML & CSS
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
-import { PROGRAM_LANGUAGES, runProgram } from './run.js'
+import { PROGRAM_LANGUAGES, isolationWorks, runProgram } from './run.js'
 import { runWeb } from './web.js'
 
 const MAX_BODY = 1024 * 1024
@@ -54,6 +54,10 @@ export const server = createServer((req, res) => {
 })
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (inContainer && !isolationWorks()) {
+    console.error('Isolation isn’t working here, so nothing will be run.')
+    process.exit(1)
+  }
   // Outside its container there is no isolation: this computer only.
   const host = inContainer ? '0.0.0.0' : '127.0.0.1'
   const port = Number(process.env.PORT || 8099)

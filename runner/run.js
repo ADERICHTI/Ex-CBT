@@ -1,5 +1,6 @@
 // Runs one candidate's program against each input. Every process runs as
-// the powerless `runner` user with an empty environment and hard limits;
+// the powerless `runner` user with no network, an empty environment and
+// hard limits;
 // afterwards anything it left running or wrote is removed, so nothing
 // passes from one candidate to the next.
 import { spawn, spawnSync } from 'node:child_process'
@@ -11,6 +12,18 @@ export const LIMITS = { runMs: 5000, compileMs: 20_000, totalMs: 60_000, output:
 const IN_CONTAINER = process.env.RUNNER_UID !== undefined
 const UID = Number(process.env.RUNNER_UID)
 const PYTHON = process.env.PYTHON_BIN || (process.platform === 'win32' ? 'python' : 'python3')
+// Its own empty network (no internet, no Google metadata, not even this
+// server), then root is dropped for good.
+const ISOLATE = ['--net', '--', 'setpriv', `--reuid=${UID}`, `--regid=${UID}`, '--clear-groups', '--no-new-privs', '--inh-caps=-all', '--bounding-set=-all', '--']
+// Must hold before anything runs: checked once when the server starts, by
+// trying to reach Google's metadata address (always there on Cloud Run).
+export function isolationWorks() {
+  const probe = 'id -u; (exec 3<>/dev/tcp/169.254.169.254/80) 2>/dev/null && echo open || echo shut'
+  const r = spawnSync('unshare', [...ISOLATE, 'bash', '-c', probe], { encoding: 'utf8', timeout: 10_000 })
+  const ok = r.status === 0 && r.stdout.trim().split(/\s+/).join() === `${UID},shut`
+  if (!ok) console.error('Isolation check:', r.status, r.stdout, r.stderr, r.error?.message)
+  return ok
+}
 const WRITABLE = ['/tmp', '/var/tmp', '/dev/shm']
 
 // `limitMemory`: Java and Node reserve far more address space than they
@@ -51,15 +64,14 @@ function exec([cmd, args], { cwd, input = '', ms, limitMemory }) {
     if (IN_CONTAINER) {
       const limits = ['--core=0', '--nproc=128', '--nofile=256', `--fsize=${32 * 1024 * 1024}`, `--cpu=${Math.ceil(ms / 1000) + 1}`]
       if (limitMemory) limits.push(`--as=${512 * 1024 * 1024}`)
-      command = 'prlimit'
-      argv = [...limits, '--', cmd, ...args]
+      command = 'unshare'
+      argv = [...ISOLATE, 'prlimit', ...limits, '--', cmd, ...args]
     }
     const child = spawn(command, argv, {
       cwd,
       env: IN_CONTAINER ? { PATH: process.env.PATH, HOME: cwd, LANG: 'C.UTF-8' } : process.env,
       detached: IN_CONTAINER, // its own process group, so its children die with it
       windowsHide: true,
-      ...(IN_CONTAINER ? { uid: UID, gid: UID } : {}),
     })
     const out = { stdout: [], stderr: [] }
     const size = { stdout: 0, stderr: 0 }
