@@ -1,4 +1,4 @@
-import { addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore'
 import { suiteDb } from '../../lib/firebase.js'
 
 // Keep items live in the suite-wide "suite" database, so every Quality
@@ -23,5 +23,28 @@ export function watchKeeps(uid, onChange, onError) {
     query(items(uid), orderBy('createdAt', 'desc')),
     (snap) => onChange(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
     onError,
+  )
+}
+
+// Kept colours from every app, newest first, as '#rrggbb' (for colour pickers). Only colour items
+// are read, so kept pictures from other apps aren't downloaded. Returns the unsubscribe.
+export function watchKeptColours(uid, onChange) {
+  return onSnapshot(
+    query(items(uid), where('kind', '==', 'color')),
+    (snap) => {
+      const list = snap.docs
+        .map((d) => d.data())
+        .sort((a, b) => (b.createdAt?.toMillis?.() ?? Infinity) - (a.createdAt?.toMillis?.() ?? Infinity))
+        .map((x) => {
+          try {
+            return String(JSON.parse(x.payload).hex).toLowerCase()
+          } catch {
+            return null
+          }
+        })
+        .filter((h) => /^#[0-9a-f]{6}$/.test(h ?? ''))
+      onChange([...new Set(list)])
+    },
+    () => onChange([]),
   )
 }

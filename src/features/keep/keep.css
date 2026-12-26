@@ -258,3 +258,6 @@
     font-size: 13.5px;
   }
 }
+
+/* A kept colour shows itself instead of an icon. */
+.keep-badge.keep-swatch { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }

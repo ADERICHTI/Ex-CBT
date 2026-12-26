@@ -15,6 +15,8 @@ const here = path.dirname(fileURLToPath(import.meta.url))
 // wrapper): '@dawn/DawnPanel.jsx'.
 // It has no node_modules of its own, so React comes from here (dedupe).
 const dawn = path.resolve(here, '../quality-tools/dawn/panel')
+// What every app shares: the colour wheel ('@shared/colour-wheel/…').
+const shared = path.resolve(here, '../quality-tools/shared')
 // AI features and prices: one source, Dawn's functions (the server charges
 // with them), plus Dawn's shared engine.
 const suiteAi = [path.resolve(here, '../quality-tools/dawn/functions'), path.resolve(here, '../quality-tools/dawn/core')]
@@ -23,6 +25,6 @@ const suiteAi = [path.resolve(here, '../quality-tools/dawn/functions'), path.res
 export default defineConfig({
   base: '/hypercbt/',
   plugins: [react()],
-  resolve: { alias: { '@dawn': dawn }, dedupe: ['react', 'react-dom'] },
-  server: { fs: { allow: [here, dawn, ...suiteAi] } },
+  resolve: { alias: { '@dawn': dawn, '@shared': shared }, dedupe: ['react', 'react-dom'] },
+  server: { fs: { allow: [here, dawn, shared, ...suiteAi] } },
 })

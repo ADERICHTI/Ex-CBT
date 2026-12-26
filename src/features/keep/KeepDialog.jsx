@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Bookmark, ClipboardPaste, Copy, FileText, Link2, ListChecks, Pencil, Trash2 } from 'lucide-react'
+import { Bookmark, ClipboardPaste, Copy, FileText, Link2, ListChecks, Palette, Pencil, Trash2 } from 'lucide-react'
 import ConfirmModal from '../../lib/ConfirmModal.jsx'
 import QtWindow from '../../lib/QtWindow.jsx'
 import { KEEP_KINDS, keepSummary, keepText, readPayload, visibleHere } from '../../lib/keep.js'
@@ -8,9 +8,9 @@ import { deleteKeep, renameKeep, saveKeep, watchKeeps } from './keepStore.js'
 import IdeaArt from '../ai/IdeaArt.jsx'
 import './keep.css'
 
-const ICONS = { question: ListChecks, text: FileText, link: Link2 }
+const ICONS = { question: ListChecks, text: FileText, link: Link2, color: Palette }
 // Each kind's colour, on its badge.
-const KIND_COLOURS = { question: '#b85a00', text: '#c58a06', link: '#2f80d1' }
+const KIND_COLOURS = { question: '#b85a00', text: '#c58a06', link: '#2f80d1', color: '#7c3aed' }
 const EMPTY_ART = { sky: '#fff7e0', sky2: '#ffe8a8', ground: '#f2cf6a', accent: '#c58a06' }
 
 // Which page target pastes this kind (keepContext.js → useKeepTargets).
@@ -78,7 +78,7 @@ export default function KeepDialog({ open, onClose, uid }) {
   async function copy(item) {
     const data = readPayload(item)
     try {
-      await navigator.clipboard.writeText(data?.url ?? data?.text ?? '')
+      await navigator.clipboard.writeText(data?.url ?? data?.hex ?? data?.text ?? '')
       showToast('Copied')
     } catch {
       showToast('Couldn’t copy. Select the text and copy it instead.')
@@ -155,9 +155,13 @@ export default function KeepDialog({ open, onClose, uid }) {
           return (
             <li key={item.id} className="keep-item" style={{ '--k': KIND_COLOURS[item.kind] ?? 'var(--accent)' }}>
               <span className="keep-kind">
-                <span className="keep-badge">
-                  <Icon size={16} aria-hidden="true" />
-                </span>
+                {item.kind === 'color' ? (
+                  <span className="keep-badge keep-swatch" style={{ background: readPayload(item)?.hex }} aria-hidden="true" />
+                ) : (
+                  <span className="keep-badge">
+                    <Icon size={16} aria-hidden="true" />
+                  </span>
+                )}
                 {KEEP_KINDS[item.kind]?.label ?? item.kind}
               </span>
               <div className="keep-main">
@@ -193,7 +197,7 @@ export default function KeepDialog({ open, onClose, uid }) {
                 >
                   <ClipboardPaste size={15} /> Paste
                 </button>
-                {(item.kind === 'text' || item.kind === 'link') && (
+                {(item.kind === 'text' || item.kind === 'link' || item.kind === 'color') && (
                   <button type="button" className="icon-btn" onClick={() => copy(item)} aria-label="Copy" title="Copy">
                     <Copy size={16} />
                   </button>

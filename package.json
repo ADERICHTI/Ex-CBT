@@ -12,7 +12,7 @@
     "emulators": "node scripts/emulators.mjs",
     "test:runner": "node --test runner/test/runner.test.mjs",
     "runner": "node runner/server.js",
-    "test": "node --test tests/code.test.mjs tests/dawn.test.mjs tests/dawnCode.test.mjs tests/difficultyStats.test.mjs tests/entries.test.mjs",
+    "test": "node --test tests/code.test.mjs tests/dawn.test.mjs tests/dawnCode.test.mjs tests/difficultyStats.test.mjs tests/entries.test.mjs tests/keepColours.test.mjs",
     "test:rules": "firebase emulators:exec --only firestore --project demo-hypercbt \"node tests/firestore.rules.test.mjs\""
   },
   "dependencies": {
