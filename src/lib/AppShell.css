@@ -65,6 +65,7 @@
   background: none;
   color: var(--text);
   font: inherit;
+  text-overflow: ellipsis;
 }
 
 .logo {
@@ -546,5 +547,123 @@
   }
   .shell-aside {
     display: contents;
+  }
+}
+
+/* ── Dawn's panel open on in-between screens ─────────────────
+   The same block in PeraForm and HyperCBT. The sidebar becomes a strip of
+   icons and the top bar keeps what fits (the rest is in the ⋮ menu), so
+   the form or test keeps a readable width beside the panel. */
+@media (min-width: 768px) and (max-width: 1439px) {
+  .shell[data-aside='open']:not([data-sidebar='closed'], [data-sidebar='none']) {
+    --sidebar-w: 48px;
+  }
+
+  .shell[data-aside='open'] .shell-main {
+    gap: 12px;
+  }
+
+  .shell[data-aside='open'] .sidebar-nav {
+    padding-right: 0;
+  }
+
+  .shell[data-aside='open'] .sidebar .nav-item {
+    justify-content: center;
+    gap: 0;
+    height: 44px;
+    padding: 0;
+  }
+
+  .shell[data-aside='open'] .sidebar .nav-item span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .shell[data-aside='open'] .sidebar-toggle {
+    display: none;
+  }
+}
+
+/* Small windows: the icon strip with or without Dawn. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .shell:not([data-sidebar='closed'], [data-sidebar='none']) {
+    --sidebar-w: 48px;
+  }
+
+  .shell .sidebar-nav {
+    padding-right: 0;
+  }
+
+  .shell .sidebar .nav-item {
+    justify-content: center;
+    gap: 0;
+    height: 44px;
+    padding: 0;
+  }
+
+  .shell .sidebar .nav-item span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .shell .sidebar-toggle {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .topbar-actions .wide-only {
+    display: none;
+  }
+
+  .shell[data-aside='open'] .content-card {
+    padding: 16px;
+  }
+}
+
+/* Narrow phones: the home search box keeps room for its words. */
+@media (max-width: 400px) {
+  .topbar-home .icon-btn {
+    width: 34px;
+  }
+
+  .topbar-home .searchbar {
+    gap: 6px;
+    padding: 0 10px;
+  }
+}
+
+/* Narrow windows (641–899px) with Dawn open: the side bar steps aside (its
+   pages are in the menu once Dawn closes) and the panel slims, so the form
+   or test beside it is never narrower than on a phone. */
+@media (min-width: 641px) and (max-width: 899px) {
+  .shell[data-aside='open'],
+  .shell[data-aside='open']:not([data-sidebar='closed'], [data-sidebar='none']) {
+    --sidebar-w: 0px;
+    --aside-w: clamp(280px, 40vw, 324px);
+  }
+
+  .shell[data-aside='open'] .shell-main,
+  .shell[data-aside='open'][data-sidebar='none'] .shell-main {
+    grid-template-columns: minmax(0, 1fr) var(--aside-w);
+    gap: 0;
+  }
+
+  .shell[data-aside='open'] .sidebar {
+    display: none;
+  }
+
+  .shell[data-aside='open'] .content-card {
+    padding: 12px;
+  }
+
+  .shell-aside {
+    padding-left: 12px;
   }
 }

@@ -200,9 +200,9 @@ test('the map: one short line per question; holds follow the budget', () => {
   assert.ok(small.max < full.max)
 })
 
-test('Dawn reads only the last 2 exchanges word for word (the memo keeps the rest)', () => {
-  const many = Array.from({ length: 10 }, (_, i) => ({ id: String(i), role: i % 2 ? 'dawn' : 'owner', text: `m${i}` }))
-  assert.deepEqual(historyFor(many).map((m) => m.text), ['m6', 'm7', 'm8', 'm9'])
+test('Dawn reads only the last 6 exchanges word for word (the memo keeps the rest)', () => {
+  const many = Array.from({ length: 16 }, (_, i) => ({ id: String(i), role: i % 2 ? 'dawn' : 'owner', text: `m${i}` }))
+  assert.deepEqual(historyFor(many).map((m) => m.text), Array.from({ length: 12 }, (_, i) => `m${i + 4}`))
 })
 
 test('Best’s review only fixes what’s there', async () => {

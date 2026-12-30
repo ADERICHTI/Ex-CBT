@@ -48,6 +48,13 @@
   color: var(--danger);
 }
 
+/* Small windows: the title keeps its room. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .save-state:not(.save-error) {
+    display: none;
+  }
+}
+
 /* ── Top bar: actions ────────────────────────────────────── */
 .test-actions {
   display: flex;
@@ -184,6 +191,8 @@
   font-weight: 500;
   line-height: 1.45;
   resize: vertical;
+  /* As tall as its words at any width. */
+  field-sizing: content;
 }
 
 .q-text:focus {
@@ -1034,8 +1043,8 @@
   gap: 8px;
 }
 
-/* Ask Dawn and Theme sit in the top bar on wide screens; on phones
-   they're in the ⋮ menu (as in PeraForm). */
+/* Theme sits in the top bar on wide screens; on phones
+   it's in the ⋮ menu (as in PeraForm). */
 @media (max-width: 767px) {
   .test-desktop {
     display: none;
@@ -1097,4 +1106,32 @@
 
 .results-release .take-muted {
   flex: 1 1 260px;
+}
+
+/* Beside Dawn on a narrow window: the add bar stays over the test. */
+@media (min-width: 641px) and (max-width: 767px) {
+  .shell[data-aside='open'] .questions-toolbar {
+    right: auto;
+    left: calc((100% - clamp(280px, 40vw, 324px)) / 2);
+    transform: translateX(-50%);
+  }
+}
+
+/* Small windows: the title keeps its room (folder and star are on the
+   test's card on the home page too), as in PeraForm. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .title-field .title-tool {
+    display: none;
+  }
+}
+
+.title-field input {
+  text-overflow: ellipsis;
+}
+
+/* Phones: Dawn in the top bar, as in PeraForm; Share is in the ⋮ menu. */
+@media (max-width: 899px) {
+  .topbar-actions .share-btn {
+    display: none;
+  }
 }

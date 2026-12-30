@@ -67,6 +67,17 @@ export function buildInstruction(plan, hasQuestions, max = 3000) {
   return text.slice(0, max)
 }
 
+// A plan as one build per topic, for when it's too much for one run: the
+// first piece starts the test (or adds to it), the rest go after it.
+export function planPieces(plan) {
+  return plan.sections.map((s, i) => ({ name: s.name, plan: { ...plan, sections: [s], mode: i ? 'add' : plan.mode } }))
+}
+
+// One pass over some of the items, when a whole job is too much for one run.
+export function passInstruction(instruction, ids) {
+  return `${instruction.slice(0, 1700)}\n\nThis job is done a few items at a time. In this pass, change only these items and leave every other one alone (another pass does them): ${ids.join(', ')}`.slice(0, 3000)
+}
+
 // The test's content, to tell whether anything changed since Dawn's edit.
 export function contentKey(draft) {
   return JSON.stringify([draft?.displayName, draft?.minutes, draft?.questions])
@@ -103,7 +114,13 @@ export function estimateEdit(billing, part, tier, draft) {
   const codes = codeCount(part.instruction)
   const newLines = Math.max(0, (String(part.instruction ?? '').match(/^- /gm) ?? []).length - codes)
   let outTokens = part.review ? Math.ceil(150 + touched * 0.3) : Math.ceil(touched * 1.2 + newLines * 95 + codes * CODE_QUESTION_TOKENS + (newLines ? 0 : instruction / 3) + 150)
-  const maxOut = part.review ? REVIEW_BUDGET : Math.ceil(outTokens * 2 + 400)
+  let maxOut = part.review ? REVIEW_BUDGET : Math.ceil(outTokens * 2 + 400)
+  // No questions named = the change may touch every one, so it gets room for
+  // the whole test, not for the length of the request.
+  if (!part.review && !part.plan && !chosen.length) {
+    outTokens = Math.max(outTokens, Math.ceil((whole.length / 3) * 0.6))
+    maxOut = Math.max(maxOut, Math.ceil((whole.length / 3) * 1.4 + 800))
+  }
   const budget = outputBudget(EDIT, 'edit', maxOut)
   outTokens = Math.min(outTokens, budget)
   const model = billing.tiers[tier]

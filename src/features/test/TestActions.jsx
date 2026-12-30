@@ -193,7 +193,7 @@ export default function TestActions() {
           opens and closes it. Questions can't change while candidates are
           sitting it, so it's hidden then. */}
       {historyOn && (
-        <button type="button" className="dawn-pill test-desktop" onClick={dawn.toggle} aria-pressed={dawn.open} aria-label="Ask Dawn">
+        <button type="button" className="dawn-pill" onClick={dawn.toggle} aria-pressed={dawn.open} aria-label="Ask Dawn">
           <DawnOrb size={20} />
           <span>Ask Dawn</span>
         </button>
@@ -202,7 +202,7 @@ export default function TestActions() {
         <>
           <button
             type="button"
-            className="icon-btn test-desktop"
+            className="icon-btn test-desktop wide-only"
             onClick={() => setThemeOpen(true)}
             aria-label="Theme"
             title="Theme"
@@ -235,7 +235,7 @@ export default function TestActions() {
       )}
       <button
         type="button"
-        className="icon-btn test-preview"
+        className="icon-btn test-preview wide-only"
         onClick={openPreview}
         aria-label="Preview as a candidate"
         title="Preview as a candidate"
@@ -244,7 +244,7 @@ export default function TestActions() {
       </button>
       <button
         type="button"
-        className="icon-btn test-copy-link"
+        className="icon-btn test-copy-link wide-only"
         onClick={copyLink}
         aria-label="Copy test link"
         title="Copy test link"
@@ -253,7 +253,7 @@ export default function TestActions() {
       </button>
       <button
         type="button"
-        className="icon-btn"
+        className="icon-btn share-btn"
         onClick={() => setShareOpen(true)}
         aria-label="Share"
         title="Share"

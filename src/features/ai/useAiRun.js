@@ -13,6 +13,7 @@ export function useAiRun() {
   const [progress, setProgress] = useState(null)
   const [elapsed, setElapsed] = useState(0)
   const abortRef = useRef(null)
+  const failRef = useRef(null) // why the last run failed: 'too-long' | 'other' | null
 
   useEffect(() => {
     if (!running) return
@@ -24,6 +25,7 @@ export function useAiRun() {
   async function run(feature, tier, input, credit = {}) {
     setRunning(true)
     setError('')
+    failRef.current = null
     setElapsed(0)
     setProgress({ stage: 'starting' })
     const controller = new AbortController()
@@ -43,6 +45,8 @@ export function useAiRun() {
     } catch (err) {
       setRunning(false)
       setProgress(null)
+      // Too much for one run: Dawn splits the job and tries again.
+      failRef.current = err.details?.reason === 'too-long' || /too big to finish|a lot of the (form|test) at once/.test(err.message ?? '') ? 'too-long' : 'other'
       if (controller.signal.aborted) setError('Cancelled. You weren’t charged.')
       else if (err.message === 'insufficient-credits') {
         setError(
@@ -76,5 +80,5 @@ export function useAiRun() {
     }
   }
 
-  return { running, error, setError, progress, elapsed, run, finish, cancel }
+  return { running, error, setError, progress, elapsed, run, finish, cancel, failed: () => failRef.current }
 }
