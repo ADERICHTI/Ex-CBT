@@ -17,7 +17,10 @@ const FALLBACK = [
   { id: 'peraform', name: 'PeraForm', href: '/peraform', icon: '/peraform/favicon.svg' },
   { id: 'hypercbt', name: 'HyperCBT', href: '/hypercbt', icon: '/hypercbt/favicon.svg' },
   { id: 'quickdesign', name: 'Quickdesign', href: '/quickdesign', icon: '/quickdesign/icon.svg' },
+  { id: 'motionview', name: 'MotionView', href: '/motionview', icon: '/motionview/icon.svg' },
   { id: 'fasttex', name: 'FastTex', href: '/fasttex', icon: '/fasttex/favicon.svg' },
+  { id: 'arvidesk', name: 'Arvidesk', href: '/arvidesk', icon: '/arvidesk/brand/favicon.svg' },
+  { id: 'dawn', name: 'Dawn', href: '/dawn', icon: '/dawn/favicon.svg' },
 ]
 const toItems = (apps) =>
   apps.map((a) => ({

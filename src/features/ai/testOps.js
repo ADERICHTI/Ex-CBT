@@ -20,7 +20,7 @@ export function applyTestOps(draft, { ops = [], title, minutes } = {}, newId = f
   const at = (id) => items.findIndex((q) => q.id === real(id))
   const place = (after) => (after === 'start' ? 0 : at(after) >= 0 ? at(after) + 1 : items.length)
   const skipped = []
-  const skip = (change, why) => skipped.push({ change, why })
+  const skip = (change, why, same) => skipped.push({ change, why, ...(same ? { same } : {}) })
   let applied = 0
   const has = (v) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)
   const cleanOptions = (list) => list.map((o) => String(o).trim()).filter(Boolean).slice(0, 8)
@@ -69,7 +69,7 @@ export function applyTestOps(draft, { ops = [], title, minutes } = {}, newId = f
       if (has(op.explanation)) next.explanation = String(op.explanation).trim().slice(0, 300)
       if (DIFFICULTIES.includes(op.difficulty)) next.difficulty = op.difficulty
       if (JSON.stringify(next) === JSON.stringify(old)) {
-        if (!skipped.some((x) => x.change === op)) skip(op, `there was nothing to change on “${String(old.question || 'Untitled').slice(0, 60)}”`)
+        if (!skipped.some((x) => x.change === op)) skip(op, `there was nothing to change on “${String(old.question || 'Untitled').slice(0, 60)}”`, true)
         continue
       }
       items[i] = next
